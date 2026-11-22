@@ -32,6 +32,7 @@ const categories: LinkCategory[] = [
       { title: 'Rundeck', url: 'https://rundeck.home.internal/' },
       { title: 'Pinpon', url: 'https://pinpon.home.internal/' },
       { title: 'SonarQube', url: 'https://sonarqube.home.internal/' },
+      { title: 'AdGuard Home', url: 'https://dnsfilter.home.internal/' },
     ],
   },
   {
