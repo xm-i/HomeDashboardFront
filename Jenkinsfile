@@ -1,7 +1,12 @@
+properties([
+  disableConcurrentBuilds(),
+  pipelineTriggers([githubPush()])
+])
+
 node {
   try{
     stage('CheckOut'){
-      checkout([$class: 'GitSCM', branches: [[name: '*/master']], doGenerateSubmoduleConfigurations: false, extensions: [[$class: 'SubmoduleOption', disableSubmodules: false, parentCredentials: false, recursiveSubmodules: true, reference: '', trackingSubmodules: false]], submoduleCfg: [], userRemoteConfigs: [[url: 'https://github.com/xm-i/HomeDashboardFront/']]])
+      checkout([$class: 'GitSCM', branches: [[name: '*/master']], doGenerateSubmoduleConfigurations: false, extensions: [[$class: 'SubmoduleOption', disableSubmodules: false, parentCredentials: false, recursiveSubmodules: true, reference: '', trackingSubmodules: false]], submoduleCfg: [], userRemoteConfigs: [[url: 'https://github.com/xm-i/HomeDashboardFront']]])
     }
 
     stage('npm install') {
@@ -36,5 +41,6 @@ node {
         color: 'danger',
         message: "ダッシュボード(Front)のデプロイに失敗しました。"
       )
+      throw e
   }
 }
