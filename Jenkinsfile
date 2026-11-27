@@ -22,11 +22,10 @@ node {
 
     withCredentials( \
         bindings: [sshUserPrivateKey( \
-          credentialsId: 'ac005f9d-9b4b-496f-873c-1c610df01c03', \
-          keyFileVariable: 'SSH_KEY', \
-          usernameVariable: 'SSH_USER')]) {
+          credentialsId: '02c7532f-3df9-4393-bddb-eca365b6fef9', \
+          keyFileVariable: 'SSH_KEY')]) {
       stage('Deploy'){
-          sh 'scp -pr -i ${SSH_KEY} ./dist/* ${SSH_USER}@home.internal:/var/www/html/dashboard'
+          sh 'scp -pr -i ${SSH_KEY} ./dist/* root@home.internal:/var/www/html/dashboard'
       }
     }
 
