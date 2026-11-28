@@ -59,8 +59,6 @@ const menu: MenuItem[] = [
     children: [
       { label: 'DHCP払い出し中リスト', to: '/network/dhcp-leases' },
       { label: 'Wake on LAN', to: '/network/wake-on-lan' },
-      { label: 'ネットワーク図', to: '/network/diagram' },
-      { label: 'ヘルスステータス', to: '/network/health-check' },
     ],
   },
   {

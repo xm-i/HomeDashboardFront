@@ -1,10 +1,9 @@
 import { http } from '@/lib/http'
 import type { WakeOnLanTarget } from '@/models/wake-on-lan-target.model'
 import type { DhcpLease } from '@/models/dhcp-lease.model'
-import type { HealthCheckResult } from '@/models/health-check-result.model'
 
 /**
- * ネットワーク（Wake on LAN / DHCP / ヘルスチェック）の REST API。
+ * ネットワーク（Wake on LAN / DHCP）の REST API。
  * Angular 版 `network-api.service.ts` のエンドポイントを移植。
  */
 export const networkApi = {
@@ -28,8 +27,4 @@ export const networkApi = {
 
   /** DHCP 払い出し中リストを取得する */
   getDhcpLeases: () => http.get<DhcpLease[]>('api/network-api/get-dhcp-leases'),
-
-  /** ヘルスチェックの最新結果を取得する */
-  getLatestHealthCheck: () =>
-    http.get<HealthCheckResult[]>('api/health-check-api/get-latest-result'),
 }

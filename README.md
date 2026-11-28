@@ -6,7 +6,7 @@ Angular 17 製の既存実装（`HomeDashboardFront-Angular`）を **Vue 3 へ�
 ## 主な機能
 
 - **家計簿 (Financial)**: 資産 / 支出 / 収入 / 投資の可視化
-- **ネットワーク (Network)**: DHCP 払い出しリスト / Wake on LAN / ネットワーク図 / ヘルスチェック
+- **ネットワーク (Network)**: DHCP 払い出しリスト / Wake on LAN
 - **アクアリウム (Aquarium)**: 水温・気温・湿度のリアルタイム表示と過去推移
 - **電力 (Electric Power)**: 消費電力のリアルタイム表示と過去推移
 - **キッチン (Kitchen)** / **パルミー (Palmie)** / **リンク (Links)** / **設定 (Settings)**

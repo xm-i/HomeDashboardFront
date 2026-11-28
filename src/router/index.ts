@@ -44,16 +44,6 @@ const router = createRouter({
               name: 'network-wake-on-lan',
               component: () => import('@/pages/network/WakeOnLanPage.vue'),
             },
-            {
-              path: 'health-check',
-              name: 'network-health-check',
-              component: () => import('@/pages/network/HealthCheckPage.vue'),
-            },
-            {
-              path: 'diagram',
-              name: 'network-diagram',
-              component: () => import('@/pages/network/NetworkDiagramPage.vue'),
-            },
           ],
         },
         {
