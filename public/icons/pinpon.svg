@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- ドロップシャドウ（白背景・ライトトレイで自然に浮き彫りになる影） -->
+    <filter id="shadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- 親機本体（ライトシルバーグレー #E2E8F0、スレート枠 #94A3B8、影付き） -->
+  <rect x="86" y="76" width="340" height="360" rx="38" fill="#E2E8F0" stroke="#94A3B8" stroke-width="14" filter="url(#shadow)"/>
+  
+  <!-- 液晶画面（黒 #0F172A） -->
+  <rect x="108" y="98" width="296" height="190" rx="16" fill="#0F172A"/>
+  <!-- 画面内照準レティクル（四隅ファインダー枠） -->
+  <path d="M128 118H118V128 M384 118H394V128 M128 268H118V258 M384 268H394V258" stroke="#38BDF8" stroke-width="6" stroke-linecap="round"/>
+  <!-- 来客シルエット（シアン #38BDF8） -->
+  <circle cx="256" cy="164" r="28" fill="#38BDF8"/>
+  <path d="M210 236C210 206 228 200 256 200C284 200 302 206 302 236H210Z" fill="#38BDF8"/>
+
+  <!-- 下部ボタンエリア区切り線（外枠の内側に完全に収容） -->
+  <line x1="102" y1="316" x2="410" y2="316" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>
+  <line x1="256" y1="316" x2="256" y2="424" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- 左通話ボタン（エメラルド #10B981, 中心: 176, 376, 半径: 28） -->
+  <circle cx="176" cy="376" r="28" fill="#10B981"/>
+  <!-- 持ち手をさらに長く優雅に伸ばしたロング受話器（左90度回転・最適プロポーション） -->
+  <g transform="translate(176, 376) rotate(-90)">
+    <path d="M 5,-16.5
+             C 9.5,-16.5 13.5,-12.5 13.5,-8
+             C 13.5,-5 11,-2.5 8,-2.5
+             L 4.5,-2.5
+             C 2,-2.5 -0.5,-3.5 -3,-6
+             L -6,-3
+             C -3.5,-0.5 -2.5,2 -2.5,4.5
+             L -2.5,8
+             C -2.5,11 -5,13.5 -8,13.5
+             C -12.5,13.5 -16.5,9.5 -16.5,5
+             C -16.5,-2.5 -2.5,-16.5 5,-16.5
+             Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- 右解錠ボタン（シアン #0284C7, 中心: 336, 376, 半径: 28） -->
+  <circle cx="336" cy="376" r="28" fill="#0284C7"/>
+  <!-- アンロック鍵アイコン（中心 336, 376 に完全一致） -->
+  <g transform="translate(336, 376.75)">
+    <!-- 鍵本体 -->
+    <rect x="-11" y="-1.5" width="22" height="15" rx="3" fill="#FFFFFF"/>
+    <circle cx="0" cy="5.5" r="2.5" fill="#0284C7"/>
+    <!-- 開いたシャックル（アンロック金具） -->
+    <path d="M-7 -1.5 V-7.5 C-7 -12 -3.5 -13.5 0 -13.5 C3.5 -13.5 7 -12 7 -7.5 V-5.5" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- 左右音波（シアン #0284C7） -->
+  <path d="M50 180C34 220 34 260 50 290" stroke="#0284C7" stroke-width="26" stroke-linecap="round"/>
+  <path d="M462 180C478 220 478 260 462 290" stroke="#0284C7" stroke-width="26" stroke-linecap="round"/>
+</svg>
