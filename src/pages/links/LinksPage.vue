@@ -42,6 +42,8 @@ const categories: LinkCategory[] = [
       { title: 'Prometheus', url: 'http://watch-server.internal:9090/' },
       { title: 'Alertmanager', url: 'http://watch-server.internal:9093/' },
       { title: 'Mirakurun', url: 'http://recorder.internal:40772/' },
+      { title: 'Proxmox VE', url: 'https://pve.home.internal/' },
+      { title: 'Proxmox Backup Server', url: 'https://pbs.home.internal/' },
     ],
   },
   {
