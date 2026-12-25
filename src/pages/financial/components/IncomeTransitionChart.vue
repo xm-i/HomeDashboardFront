@@ -94,7 +94,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
           (s, v) => s + (v ?? 0),
           0,
         )
-        return legendLabel(this.name ?? '', sum)
+        return legendLabel(this, sum)
       },
     },
     plotOptions: {

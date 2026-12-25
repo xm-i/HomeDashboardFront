@@ -45,12 +45,12 @@ watch(
     <DateRangeSelector v-model:date-range="selectedDateRange" />
     <div class="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <Panel>
-        <div class="h-[460px]">
+        <div class="h-[480px] xl:h-[600px]">
           <AssetTransitionChart :date-range="selectedDateRange" />
         </div>
       </Panel>
       <Panel>
-        <div class="h-[460px]">
+        <div class="h-[480px] xl:h-[600px]">
           <AssetRatioChart :date-range="selectedDateRange" />
         </div>
       </Panel>

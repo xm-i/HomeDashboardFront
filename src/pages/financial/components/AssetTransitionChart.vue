@@ -90,7 +90,7 @@ const legendLabelFormatter: Highcharts.FormatterCallbackFunction<
   Highcharts.Point | Highcharts.Series
 > = function () {
   const values = (this as unknown as { yData: number[] }).yData
-  return legendLabel(this.name, values[values.length - 1])
+  return legendLabel(this, values[values.length - 1])
 }
 
 /** チャートオプション */

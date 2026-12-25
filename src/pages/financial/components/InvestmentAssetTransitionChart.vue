@@ -3,11 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import Highcharts from 'highcharts'
 import dayjs from 'dayjs'
 import ChartBase from '@/components/common/ChartBase.vue'
-import { chartTheme, getHighChartsColor, legendLabel } from '@/lib/highcharts'
+import { chartTheme, legendLabel, neutralChartColor } from '@/lib/highcharts'
 import RequestStatus from '@/components/common/RequestStatus.vue'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import { useRequest } from '@/composables/useRequest'
 import { financialApi } from '@/services/financial'
+import type { InvestmentColors } from '../utils/util'
 import type { InvestmentAsset } from '@/models/investment-asset.model'
 
 /**
@@ -15,7 +16,12 @@ import type { InvestmentAsset } from '@/models/investment-asset.model'
  * Angular 版 `app-investment-asset-transition-chart` を移植する。
  * - 初期表示時に 2020-11-01〜現在の投資資産を取得する。
  * - 表示種別（全部/利益のみ/元本のみ）と単位（日/月/年）を切り替えられる。
+ * - 商品は分類ごとにまとめて積み、保有割合のチャートと同じ色で塗る。
  */
+const props = defineProps<{
+  /** 分類と商品の色 */
+  colors: InvestmentColors
+}>()
 
 /** 表示種別 */
 const chartTypes = [
@@ -86,15 +92,25 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
   const rateOf = (r: { rate: number; averageRate: number }): number =>
     typeValue === 'all' ? r.rate : typeValue === 'principal' ? r.averageRate : r.rate - r.averageRate
 
-  // 商品ごとの系列（最終評価額の昇順）
+  // 分類の並び（金額の大きい順）。今は持っていない分類は最後に置く
+  const categories = [...props.colors.categories.keys()]
+  const categoryRank = (category: string): number => {
+    const rank = categories.indexOf(category)
+    return rank === -1 ? categories.length : rank
+  }
+
+  // 商品ごとの系列。後ろのものほど下に積まれるので、分類・商品とも金額の大きいものを後ろに置く
   const productSeries = [...products]
     .map((x) => {
       const latest = x.dailyRates[x.dailyRates.length - 1]
       const order = latest ? latest.amount * latest.rate * latest.currencyRate : 0
       return { product: x, order }
     })
-    .sort((a, b) => a.order - b.order)
-    .map(({ product }, index, all) => {
+    .sort(
+      (a, b) =>
+        categoryRank(b.product.category) - categoryRank(a.product.category) || a.order - b.order,
+    )
+    .map(({ product }, index) => {
       // 日単位以外は個別系列を空にする（Angular 仕様）
       if (selectedUnitIndex.value !== 0) {
         return { data: [] } as unknown as Highcharts.SeriesAreaOptions
@@ -116,8 +132,8 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
       return {
         type: 'area',
         name: product.name,
-        // 金額の大きいものから順に、見分けやすい色を割り当てる
-        color: getHighChartsColor(all.length - 1 - index),
+        // 今は持っていない商品は灰色にする
+        color: props.colors.products.get(product.investmentProductId) ?? neutralChartColor,
         pointInterval: 1,
         pointIntervalUnit: unitValue,
         pointStart: dayjs(firstValid).add(9, 'hour').valueOf(),
@@ -183,7 +199,7 @@ const legendLabelFormatter: Highcharts.FormatterCallbackFunction<
   Highcharts.Point | Highcharts.Series
 > = function () {
   const values = (this as unknown as { yData: number[] }).yData
-  return legendLabel(this.name, values[values.length - 1])
+  return legendLabel(this, values[values.length - 1])
 }
 
 /** チャートオプション（assets と選択インデックスに依存） */

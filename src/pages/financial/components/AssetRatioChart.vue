@@ -72,7 +72,7 @@ const legendLabelFormatter: Highcharts.FormatterCallbackFunction<
   Highcharts.Point | Highcharts.Series
 > = function () {
   const point = this as unknown as Highcharts.Point
-  return legendLabel(point.name, point.y)
+  return legendLabel(point, point.y)
 }
 
 /** チャートオプション */

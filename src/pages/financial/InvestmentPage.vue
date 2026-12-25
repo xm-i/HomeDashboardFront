@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs from 'dayjs'
 import { Button } from '@/components/ui/button'
 import Panel from '@/components/common/Panel.vue'
@@ -13,7 +13,7 @@ import InvestmentProductDetailModal from './components/InvestmentProductDetailMo
 import InvestmentProductFormModal from './components/InvestmentProductFormModal.vue'
 import { RATE_STALE_DAYS, isStale } from '@/lib/data-freshness'
 import { financialApi } from '@/services/financial'
-import { jpyCurrencyId } from './utils/util'
+import { getInvestmentColors, jpyCurrencyId } from './utils/util'
 import type { InvestmentProduct } from '@/models/investment-product.model'
 import type { InvestmentCurrencyUnit } from '@/models/investment-currency-unit.model'
 import type { TradingAccount } from '@/models/trading-account.model'
@@ -42,6 +42,10 @@ const investmentCurrencyUnitList = ref<InvestmentCurrencyUnit[]>([])
 const yenCurrency = ref<InvestmentCurrencyUnit | null>(null)
 /** 投資商品一覧 */
 const investmentProductList = ref<InvestmentProduct[]>([])
+/** 2 つのグラフで共通に使う、分類と商品の色 */
+const investmentColors = computed(() =>
+  getInvestmentColors(investmentProductList.value, investmentCurrencyUnitList.value),
+)
 /** 評価額 */
 const totalValuation = ref<number | null>(null)
 /** 収益率 */
@@ -252,16 +256,22 @@ onMounted(reload)
 
       <div class="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-2">
         <Panel>
-          <div class="h-[460px] md:h-[520px]">
-            <InvestmentPortfolioChart
-              :investment-product-list="investmentProductList"
-              :investment-currency-unit-list="investmentCurrencyUnitList"
-            />
+          <!-- 横幅に合わせて高さも伸ばす -->
+          <div class="relative aspect-square min-h-[380px] xl:min-h-[600px]">
+            <div class="absolute inset-0">
+              <InvestmentPortfolioChart
+                :investment-product-list="investmentProductList"
+                :investment-currency-unit-list="investmentCurrencyUnitList"
+                :colors="investmentColors"
+              />
+            </div>
           </div>
         </Panel>
         <Panel>
-          <div class="h-[520px]">
-            <InvestmentAssetTransitionChart />
+          <div class="relative aspect-square min-h-[600px]">
+            <div class="absolute inset-0">
+              <InvestmentAssetTransitionChart :colors="investmentColors" />
+            </div>
           </div>
         </Panel>
       </div>
