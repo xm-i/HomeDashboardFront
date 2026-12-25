@@ -30,7 +30,7 @@ const categories: LinkCategory[] = [
   {
     title: 'Web サービス',
     items: [
-      { title: 'ホームダッシュボード', url: 'https://dashboard.home.internal/', icon: 'dashboard.ico' },
+      { title: 'ホームダッシュボード', url: 'https://dashboard.home.internal/', icon: 'home-dashboard.svg' },
       { title: 'Jenkins', url: 'https://jenkins.home.internal/', icon: 'jenkins.svg' },
       { title: 'Grafana', url: 'https://monitor.home.internal/', icon: 'grafana.svg' },
       { title: 'EPGStation', url: 'https://recorder.home.internal/', icon: 'epgstation.png' },
@@ -43,7 +43,7 @@ const categories: LinkCategory[] = [
   {
     title: '監視・ツール',
     items: [
-      { title: 'DHCP リース一覧', url: 'http://dns-server.internal/', icon: 'dhcp.ico' },
+      { title: 'DHCP リース一覧', url: 'http://dns-server.internal/', icon: 'dhcp.svg' },
       { title: 'Prometheus', url: 'http://watch-server.internal:9090/', icon: 'prometheus.svg' },
       { title: 'Alertmanager', url: 'http://watch-server.internal:9093/', icon: 'alertmanager.svg' },
       { title: 'Mirakurun', url: 'http://recorder.internal:40772/', icon: 'mirakurun.svg' },
