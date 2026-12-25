@@ -2,9 +2,11 @@
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { CheckCircle2 } from 'lucide-vue-next'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { palmieApi } from '@/services/palmie'
 import { env } from '@/config/env'
-import type { PalmieDailyLesson, PalmiePrimeLesson } from '@/models/palmie-course.model'
+import type { PalmieCourses, PalmieDailyLesson, PalmiePrimeLesson } from '@/models/palmie-course.model'
 
 /**
  * パルミー（コース詳細）ページ。
@@ -31,6 +33,9 @@ const videoEl = ref<HTMLVideoElement | null>(null)
 
 /** 資料ダウンロードのベース URL */
 const documentsUrl = env.palmieDocumentsUrl
+
+/** 該当するコースが見つからなかったかどうか */
+const notFound = ref(false)
 
 /** タイトル表示用（デイリー／プライムのいずれか） */
 const courseTitle = ref<string>('')
@@ -71,15 +76,17 @@ function playbackRateChange(value: number | string): void {
   }
 }
 
-onMounted(async () => {
-  let courses
-  try {
-    courses = await palmieApi.getSearchResult(`${courseId},`)
-  } catch (err: unknown) {
-    console.error('パルミーコースの取得に失敗しました', err)
-    return
-  }
+const { loading, errorMessage, run } = useRequest('コースの取得に失敗しました')
+
+/** コースを取得して表示する */
+async function reload(): Promise<void> {
+  await run(() => palmieApi.getSearchResult(`${courseId},`), showCourse)
+}
+
+/** 取得結果から該当コースを探して表示する */
+function showCourse(courses: PalmieCourses): void {
   const lesson = courses.courses.find((x) => x.course.id === courseId)
+  notFound.value = lesson === undefined
   if (!lesson) {
     return
   }
@@ -95,7 +102,9 @@ onMounted(async () => {
     )
     setVideo(lesson.video.vimeoVideoId)
   }
-})
+}
+
+onMounted(reload)
 </script>
 
 <template>
@@ -196,4 +205,6 @@ onMounted(async () => {
       </div>
     </div>
   </div>
+  <div v-else-if="notFound" class="text-sm text-muted-foreground">コースが見つかりません</div>
+  <RequestStatus v-else :loading="loading" :error-message="errorMessage" @retry="reload" />
 </template>

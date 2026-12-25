@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import Panel from '@/components/common/Panel.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { networkApi } from '@/services/network'
 import { formatDateTime } from '@/lib/dayjs'
 import type { DhcpLease } from '@/models/dhcp-lease.model'
@@ -23,23 +25,26 @@ function sortKey(ipAddress: string): string {
     .join('.')
 }
 
-onMounted(async () => {
-  try {
-    const leases = await networkApi.getDhcpLeases()
+const { loading, errorMessage, run } = useRequest('DHCP払い出しリストの取得に失敗しました')
+
+/** DHCP リースを取得する */
+async function reload(): Promise<void> {
+  await run(networkApi.getDhcpLeases, (leases) => {
     dhcpLeases.value = [...(leases ?? [])].sort((a, b) =>
       sortKey(a.ipAddress).localeCompare(sortKey(b.ipAddress)),
     )
-  } catch (err) {
-    console.error('DHCP リースの取得に失敗しました', err)
-  }
-})
+  })
+}
+
+onMounted(reload)
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
     <h3 class="text-lg font-semibold">DHCP払い出し中リスト</h3>
-    <Panel>
-      <table class="w-full table-fixed border-collapse text-sm">
+    <RequestStatus :loading="loading" :error-message="errorMessage" @retry="reload" />
+    <Panel class="overflow-x-auto">
+      <table class="w-full min-w-[900px] table-fixed border-collapse text-sm">
         <thead>
           <tr class="border-b border-border text-left text-muted-foreground">
             <th class="w-44 p-2">リース有効期限</th>
@@ -59,7 +64,7 @@ onMounted(async () => {
             <td class="truncate p-2">{{ item.clientId }}</td>
             <td class="truncate p-2">{{ item.vendor?.organizationName }}</td>
           </tr>
-          <tr v-if="dhcpLeases.length === 0">
+          <tr v-if="dhcpLeases.length === 0 && !loading && !errorMessage">
             <td colspan="6" class="p-4 text-center text-muted-foreground">データがありません</td>
           </tr>
         </tbody>

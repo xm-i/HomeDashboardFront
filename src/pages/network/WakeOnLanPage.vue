@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import Panel from '@/components/common/Panel.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { Button } from '@/components/ui/button'
 import { networkApi } from '@/services/network'
 import type { WakeOnLanTarget } from '@/models/wake-on-lan-target.model'
@@ -37,9 +39,13 @@ const formValid = computed(
   () => form.deviceName.length > 0 && macPattern.test(form.macAddress),
 )
 
+const { loading, errorMessage, run } = useRequest('機器一覧の取得に失敗しました')
+
 /** 機器一覧を取得する */
 async function getTargetList(): Promise<void> {
-  targetList.value = (await networkApi.getWakeOnLanTargets()) ?? []
+  await run(networkApi.getWakeOnLanTargets, (list) => {
+    targetList.value = list ?? []
+  })
 }
 
 /** フォームをリセットする */
@@ -98,22 +104,18 @@ async function addTarget(): Promise<void> {
 
 /** 機器を削除する */
 async function deleteTarget(target: WakeOnLanTarget): Promise<void> {
+  message.value = null
   try {
     await networkApi.deleteWakeOnLanTarget(target)
   } catch (err) {
     console.error('機器の削除に失敗しました', err)
+    message.value = { type: 'warning', text: '削除失敗' }
     return
   }
   await getTargetList()
 }
 
-onMounted(async () => {
-  try {
-    await getTargetList()
-  } catch (err) {
-    console.error('機器一覧の取得に失敗しました', err)
-  }
-})
+onMounted(getTargetList)
 </script>
 
 <template>
@@ -131,8 +133,9 @@ onMounted(async () => {
       </span>
     </div>
 
-    <Panel>
-      <table class="w-full table-fixed border-collapse text-sm">
+    <RequestStatus :loading="loading" :error-message="errorMessage" @retry="getTargetList" />
+    <Panel class="overflow-x-auto">
+      <table class="w-full min-w-[520px] table-fixed border-collapse text-sm">
         <thead>
           <tr class="border-b border-border text-left text-muted-foreground">
             <th class="w-28 p-2">選択</th>
@@ -152,7 +155,7 @@ onMounted(async () => {
               <Button variant="outline" size="sm" @click="deleteTarget(item)">削除</Button>
             </td>
           </tr>
-          <tr v-if="targetList.length === 0">
+          <tr v-if="targetList.length === 0 && !loading && !errorMessage">
             <td colspan="4" class="p-4 text-center text-muted-foreground">機器がありません</td>
           </tr>
         </tbody>

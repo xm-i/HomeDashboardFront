@@ -5,12 +5,10 @@ import {
   Home,
   Wallet,
   Network,
-  Fish,
   Zap,
   BookOpen,
   Video,
   Link as LinkIcon,
-  Settings,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -45,7 +43,6 @@ const menu: MenuItem[] = [
     label: '家計簿',
     icon: Wallet,
     children: [
-      { label: 'Top', to: '/financial' },
       { label: '資産', to: '/financial/asset' },
       { label: '支出', to: '/financial/expense' },
       { label: '収入', to: '/financial/income' },
@@ -63,15 +60,6 @@ const menu: MenuItem[] = [
   },
   {
     type: 'group',
-    label: 'アクアリウム',
-    icon: Fish,
-    children: [
-      { label: 'Top', to: '/aquarium' },
-      { label: '過去分', to: '/aquarium/past' },
-    ],
-  },
-  {
-    type: 'group',
     label: '電力',
     icon: Zap,
     children: [
@@ -82,8 +70,17 @@ const menu: MenuItem[] = [
   { type: 'link', label: 'キッチン', to: '/kitchen', icon: BookOpen },
   { type: 'link', label: 'パルミー', to: '/palmie', icon: Video },
   { type: 'link', label: 'リンク', to: '/links', icon: LinkIcon },
-  { type: 'link', label: '設定', to: '/settings', icon: Settings },
 ]
+
+const props = defineProps<{
+  /** スマホ幅で重ねて開いているかどうか（折りたたみ状態によらずラベルを表示する） */
+  overlay?: boolean
+}>()
+
+const emit = defineEmits<{
+  /** メニューのリンクが押されたことを通知する（表示中のページへのリンクでも通知する） */
+  (e: 'navigate'): void
+}>()
 
 const route = useRoute()
 
@@ -138,13 +135,13 @@ watch(
 )
 
 /** 折りたたみ時はサブメニューを閉じた表示にする */
-const showLabels = computed(() => !collapsed.value)
+const showLabels = computed(() => props.overlay || !collapsed.value)
 </script>
 
 <template>
   <aside
-    class="flex h-screen flex-col border-r border-border bg-sidebar text-sidebar-foreground transition-[width] duration-200"
-    :class="collapsed ? 'w-16' : 'w-52'"
+    class="h-full flex-col border-r border-border bg-sidebar text-sidebar-foreground transition-[width] duration-200"
+    :class="showLabels ? 'w-52' : 'w-16'"
   >
     <!-- ロゴ領域 -->
     <div class="flex h-14 shrink-0 items-center gap-2 px-4">
@@ -167,6 +164,7 @@ const showLabels = computed(() => !collapsed.value)
                 : ''
             "
             :title="collapsed ? item.label : undefined"
+            @click="emit('navigate')"
           >
             <component :is="item.icon" class="size-4 shrink-0" />
             <span v-if="showLabels" class="truncate">{{ item.label }}</span>
@@ -207,6 +205,7 @@ const showLabels = computed(() => !collapsed.value)
                       ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
                       : 'text-muted-foreground'
                   "
+                  @click="emit('navigate')"
                 >
                   {{ child.label }}
                 </RouterLink>
@@ -217,8 +216,8 @@ const showLabels = computed(() => !collapsed.value)
       </ul>
     </nav>
 
-    <!-- 折りたたみトグル -->
-    <div class="shrink-0 border-t border-border p-2">
+    <!-- 折りたたみトグル（スマホ幅では重ねて開くため不要） -->
+    <div class="hidden shrink-0 border-t border-border p-2 md:block">
       <button
         type="button"
         class="flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

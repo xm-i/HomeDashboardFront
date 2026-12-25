@@ -68,7 +68,7 @@ const categories: LinkCategory[] = [
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-6">
+  <div class="flex flex-col gap-6 p-4 md:p-6">
     <h2 class="text-xl font-semibold">リンク</h2>
 
     <section v-for="category in categories" :key="category.title" class="flex flex-col gap-3">

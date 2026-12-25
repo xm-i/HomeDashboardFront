@@ -28,14 +28,6 @@ export const financialApi = {
   getTransactions: (from: string, to: string) =>
     http.get<Transaction[]>('api/financial-api/get-transactions', { params: { from, to } }),
 
-  /** 指定期間の家計簿データ更新をリクエストし、進捗確認用のキーを取得する */
-  postUpdateRequest: (from: string, to: string) =>
-    http.post<{ key: string }>('api/financial-api/post-update-by-term-request', { from, to }),
-
-  /** 更新リクエストの進捗（0〜100）を取得する */
-  getUpdateStatus: (key: string) =>
-    http.get<{ progress: number }>('api/financial-api/get-update-status', { params: { key } }),
-
   /** 投資商品を登録する */
   postRegisterInvestmentProduct: (
     name: string,

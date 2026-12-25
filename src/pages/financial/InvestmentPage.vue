@@ -2,6 +2,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { Button } from '@/components/ui/button'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import ValueDisplay from './components/ValueDisplay.vue'
 import InvestmentPortfolioChart from './components/InvestmentPortfolioChart.vue'
 import InvestmentAssetTransitionChart from './components/InvestmentAssetTransitionChart.vue'
@@ -146,6 +148,11 @@ watch(
   },
 )
 
+/** ページ全体の取得状態 */
+const pageRequest = useRequest('投資情報の取得に失敗しました')
+/** 口座詳細の取得状態 */
+const accountRequest = useRequest('口座詳細の取得に失敗しました')
+
 /** 投資商品一覧を取得し、サマリーを算出する */
 async function getInvestmentProductList(): Promise<void> {
   investmentProductList.value = (await financialApi.getInvestmentProductList()) ?? []
@@ -165,7 +172,12 @@ async function getInvestmentProductList(): Promise<void> {
 
 /** 口座詳細を取得し、サマリーを算出する */
 async function getTradingAccountDetail(accountId: number): Promise<void> {
-  const detail = (await financialApi.getTradingAccountDetail(accountId)) as TradingAccountDetailWithSummary
+  await accountRequest.run(() => financialApi.getTradingAccountDetail(accountId), showAccountDetail)
+}
+
+/** 口座詳細のサマリーを算出して表示する */
+function showAccountDetail(result: TradingAccountDetail): void {
+  const detail = result as TradingAccountDetailWithSummary
   const list = detail.tradingAccountDetailAmountSummaryList
   detail.totalValuation = list.reduce(
     (s, x) => s + x.latestRate * x.amount * (currencyById(x.currencyUnitId)?.latestRate ?? 0),
@@ -206,7 +218,7 @@ async function addInvestmentProduct(): Promise<void> {
   message.value = { type: 'success', text: '登録成功' }
   resetAddProductForm()
   addProductModalVisible.value = false
-  await getInvestmentProductList()
+  await pageRequest.run(getInvestmentProductList, () => {})
 }
 
 /** 投資商品追加フォームをリセットする */
@@ -226,11 +238,17 @@ function cancelAddInvestmentProduct(): void {
 
 /** 投資商品詳細を開く */
 async function openInvestmentProductDetailModal(product: InvestmentProduct): Promise<void> {
-  const detail = await financialApi.getInvestmentProductDetail(product.investmentProductId)
-  viewingInvestmentProductDetail.value = {
-    investmentProduct: detail,
-    investmentProductAmountList: detail.investmentProductAmountList,
-    investmentProductRateList: detail.investmentProductRateList,
+  message.value = null
+  try {
+    const detail = await financialApi.getInvestmentProductDetail(product.investmentProductId)
+    viewingInvestmentProductDetail.value = {
+      investmentProduct: detail,
+      investmentProductAmountList: detail.investmentProductAmountList,
+      investmentProductRateList: detail.investmentProductRateList,
+    }
+  } catch (err: unknown) {
+    console.error('投資商品詳細の取得に失敗しました', err)
+    message.value = { type: 'warning', text: '詳細の取得に失敗しました' }
   }
 }
 
@@ -303,20 +321,23 @@ function addTypeCandidate(value: string): void {
   }
 }
 
-onMounted(async () => {
-  try {
-    investmentCurrencyUnitList.value = (await financialApi.getInvestmentCurrencyUnitList()) ?? []
-    yenCurrency.value =
-      investmentCurrencyUnitList.value.find((x) => x.id === jpyCurrencyId) ?? null
-    await getInvestmentProductList()
-    investmentProductTypeList.value = (await financialApi.getInvestmentProductTypeList()) ?? []
-    investmentProductCategoryList.value =
-      (await financialApi.getInvestmentProductCategoryList()) ?? []
-    tradingAccountList.value = (await financialApi.getTradingAccountList()) ?? []
-  } catch (err: unknown) {
-    console.error('投資情報の取得に失敗しました', err)
-  }
-})
+/** ページの表示に必要な情報をまとめて取得する */
+async function loadPage(): Promise<void> {
+  investmentCurrencyUnitList.value = (await financialApi.getInvestmentCurrencyUnitList()) ?? []
+  yenCurrency.value = investmentCurrencyUnitList.value.find((x) => x.id === jpyCurrencyId) ?? null
+  await getInvestmentProductList()
+  investmentProductTypeList.value = (await financialApi.getInvestmentProductTypeList()) ?? []
+  investmentProductCategoryList.value =
+    (await financialApi.getInvestmentProductCategoryList()) ?? []
+  tradingAccountList.value = (await financialApi.getTradingAccountList()) ?? []
+}
+
+/** 投資情報を取得する */
+async function reload(): Promise<void> {
+  await pageRequest.run(loadPage, () => {})
+}
+
+onMounted(reload)
 </script>
 
 <template>
@@ -348,6 +369,12 @@ onMounted(async () => {
     >
       {{ message.text }}
     </span>
+
+    <RequestStatus
+      :loading="pageRequest.loading.value"
+      :error-message="pageRequest.errorMessage.value"
+      @retry="reload"
+    />
 
     <!-- Product 表示 -->
     <template v-if="viewType === 'product'">
@@ -386,8 +413,8 @@ onMounted(async () => {
       </div>
 
       <!-- 投資商品テーブル -->
-      <div class="overflow-hidden rounded-lg border border-border">
-        <table class="w-full text-sm">
+      <div class="overflow-x-auto rounded-lg border border-border">
+        <table class="w-full min-w-[680px] text-sm">
           <thead class="bg-muted text-muted-foreground">
             <tr>
               <th class="px-2 py-1 text-left">名前</th>
@@ -461,8 +488,14 @@ onMounted(async () => {
           </button>
         </div>
 
+        <RequestStatus
+          :loading="accountRequest.loading.value"
+          :error-message="accountRequest.errorMessage.value"
+          @retry="selectedAccountId !== null && getTradingAccountDetail(selectedAccountId)"
+        />
+
         <!-- 口座詳細 -->
-        <div v-if="selectedAccount" class="flex-1 space-y-4">
+        <div v-if="selectedAccount" class="min-w-0 flex-1 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <img
               :src="selectedAccount.tradingAccountLogo"
@@ -494,8 +527,8 @@ onMounted(async () => {
           </div>
 
           <h2 class="text-lg font-semibold">サマリー</h2>
-          <div class="overflow-hidden rounded-lg border border-border">
-            <table class="w-full text-sm">
+          <div class="overflow-x-auto rounded-lg border border-border">
+            <table class="w-full min-w-[680px] text-sm">
               <thead class="bg-muted text-muted-foreground">
                 <tr>
                   <th class="px-2 py-1 text-left">名前</th>
@@ -599,8 +632,8 @@ onMounted(async () => {
           </div>
 
           <h2 class="text-lg font-semibold">履歴</h2>
-          <div class="overflow-hidden rounded-lg border border-border">
-            <table class="w-full text-sm">
+          <div class="overflow-x-auto rounded-lg border border-border">
+            <table class="w-full min-w-[680px] text-sm">
               <thead class="bg-muted text-muted-foreground">
                 <tr>
                   <th class="w-[130px] px-2 py-1 text-left">預り区分</th>
@@ -747,7 +780,7 @@ onMounted(async () => {
         </div>
         <Button class="mb-3 self-start" size="sm" @click="openAddAmountModal">取得量登録</Button>
         <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
-          <table class="w-full text-sm">
+          <table class="w-full min-w-[680px] text-sm">
             <thead class="bg-muted text-muted-foreground">
               <tr>
                 <th class="w-[130px] px-2 py-1 text-left">証券口座</th>

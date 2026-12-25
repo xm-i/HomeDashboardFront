@@ -47,22 +47,6 @@ const router = createRouter({
           ],
         },
         {
-          path: 'aquarium',
-          component: () => import('@/pages/aquarium/AquariumPage.vue'),
-          children: [
-            {
-              path: '',
-              name: 'aquarium',
-              component: () => import('@/pages/aquarium/AquariumTopPage.vue'),
-            },
-            {
-              path: 'past',
-              name: 'aquarium-past',
-              component: () => import('@/pages/aquarium/AquariumPastPage.vue'),
-            },
-          ],
-        },
-        {
           path: 'electric-power',
           component: () => import('@/pages/electric-power/ElectricPowerPage.vue'),
           children: [
@@ -99,9 +83,10 @@ const router = createRouter({
           component: () => import('@/pages/financial/FinancialPage.vue'),
           children: [
             {
+              // 家計簿の更新 API の廃止で Top に表示する内容がなくなったため、資産ページへ転送する。
               path: '',
               name: 'financial',
-              component: () => import('@/pages/financial/FinancialTopPage.vue'),
+              redirect: { name: 'financial-asset' },
             },
             {
               path: 'asset',
@@ -125,12 +110,12 @@ const router = createRouter({
             },
           ],
         },
-        {
-          path: 'settings',
-          name: 'settings',
-          component: () => import('@/pages/settings/SettingsPage.vue'),
-        },
       ],
+    },
+    {
+      // 廃止したページ（アクアリウム・設定）のブックマーク等、存在しない URL は TOP へ転送する。
+      path: '/:pathMatch(.*)*',
+      redirect: { name: 'home' },
     },
   ],
 })
