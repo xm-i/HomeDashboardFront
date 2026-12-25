@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import dayjs from 'dayjs'
 import { Button } from '@/components/ui/button'
 import RequestStatus from '@/components/common/RequestStatus.vue'
@@ -7,13 +7,12 @@ import { useRequest } from '@/composables/useRequest'
 import ValueDisplay from './components/ValueDisplay.vue'
 import InvestmentPortfolioChart from './components/InvestmentPortfolioChart.vue'
 import InvestmentAssetTransitionChart from './components/InvestmentAssetTransitionChart.vue'
+import InvestmentProductDetailModal from './components/InvestmentProductDetailModal.vue'
+import InvestmentProductFormModal from './components/InvestmentProductFormModal.vue'
+import { RATE_STALE_DAYS, isStale } from '@/lib/data-freshness'
 import { financialApi } from '@/services/financial'
 import { jpyCurrencyId } from './utils/util'
-import type {
-  InvestmentProduct,
-  InvestmentProductAmount,
-  InvestmentProductRate,
-} from '@/models/investment-product.model'
+import type { InvestmentProduct } from '@/models/investment-product.model'
 import type { InvestmentCurrencyUnit } from '@/models/investment-currency-unit.model'
 import type { TradingAccount } from '@/models/trading-account.model'
 import type { TradingAccountDetail } from '@/models/trading-account-detail.model'
@@ -22,7 +21,7 @@ import type { TradingAccountDetail } from '@/models/trading-account-detail.model
  * 投資ページ。
  * Angular 版 `InvestmentComponent` を移植する。
  * - Product / Account の 2 つの表示モードを持つ。
- * - 投資商品の追加・取得量登録・詳細表示をモーダルで行う。
+ * - 投資商品の追加と、詳細表示（取得量の登録・修正・削除、商品の編集・削除）をモーダルで行う。
  */
 
 /** サマリー付きの口座詳細 */
@@ -54,99 +53,24 @@ const investmentProductCategoryList = ref<string[]>([])
 /** 取引口座一覧 */
 const tradingAccountList = ref<TradingAccount[]>([])
 
-/** 簡易メッセージ（ng-zorro message の代替） */
-const message = ref<{ type: 'success' | 'warning'; text: string } | null>(null)
+/** 登録・削除の完了メッセージ */
+const message = ref<string | null>(null)
 
 /** 通貨単位 ID から単位を取得する（Angular firstOrDefaultPipe 相当） */
 function currencyById(id: number): InvestmentCurrencyUnit | null {
   return investmentCurrencyUnitList.value.find((x) => x.id === id) ?? null
 }
 
-// ---- 投資商品追加モーダル ----
+/** 投資商品追加モーダルの表示状態 */
 const addProductModalVisible = ref(false)
-const addProductForm = reactive<{
-  name: string
-  category: string
-  type: string
-  currencyUnit: number | null
-  key: string
-}>({ name: '', category: '', type: '', currencyUnit: null, key: '' })
 
-/** 投資商品追加フォームが有効か */
-const addProductFormValid = computed(
-  () =>
-    addProductForm.name.length > 0 &&
-    addProductForm.type.length > 0 &&
-    addProductForm.category.length > 0 &&
-    addProductForm.currencyUnit !== null &&
-    addProductForm.key.length > 0,
-)
-
-// ---- 投資商品詳細モーダル ----
-const viewingInvestmentProductDetail = ref<{
-  investmentProduct: InvestmentProduct
-  investmentProductAmountList: InvestmentProductAmount[]
-  investmentProductRateList: InvestmentProductRate[]
-} | null>(null)
-
-// ---- 取得量登録モーダル ----
-const addAmountModalProduct = ref<InvestmentProduct | null>(null)
-const addAmountForm = reactive<{
-  tradingAccountId: number | null
-  tradingAccountCategoryId: number | null
-  date: string
-  amount: string
-  price: string
-}>({ tradingAccountId: null, tradingAccountCategoryId: null, date: '', amount: '', price: '' })
-
-/** 選択中の取引口座 */
-const selectedTradingAccount = computed<TradingAccount | null>(
-  () => tradingAccountList.value.find((x) => x.tradingAccountId === addAmountForm.tradingAccountId) ?? null,
-)
-
-/** 取得量登録フォームが有効か（数値は数字を含むこと） */
-const addAmountFormValid = computed(
-  () =>
-    addAmountForm.tradingAccountId !== null &&
-    addAmountForm.tradingAccountCategoryId !== null &&
-    addAmountForm.date.length > 0 &&
-    /\d/.test(addAmountForm.amount) &&
-    /\d/.test(addAmountForm.price),
-)
+/** 詳細モーダルを表示中の投資商品 */
+const viewingProduct = ref<InvestmentProduct | null>(null)
 
 // ---- 口座表示 ----
 const selectedAccountId = ref<number | null>(null)
 const selectedAccount = ref<TradingAccountDetailWithSummary | null>(null)
 const expandSet = reactive<Set<number>>(new Set())
-
-// 取引口座の変更で既定の預り区分を設定する
-watch(
-  () => addAmountForm.tradingAccountId,
-  () => {
-    const account = selectedTradingAccount.value
-    if (!account) {
-      return
-    }
-    const defaultCategory = account.tradingAccountCategories.find((x) => x.defaultFlag)
-    addAmountForm.tradingAccountCategoryId = defaultCategory?.tradingAccountCategoryId ?? null
-  },
-)
-
-// 取得量変更日の変更で取得単価を自動入力する
-watch(
-  () => addAmountForm.date,
-  (value) => {
-    if (!viewingInvestmentProductDetail.value || !value) {
-      return
-    }
-    const rate = viewingInvestmentProductDetail.value.investmentProductRateList.find(
-      (x) => dayjs(x.date).format('YYYY-MM-DD') === dayjs(value).format('YYYY-MM-DD'),
-    )?.rate
-    if (rate !== undefined) {
-      addAmountForm.price = String(rate)
-    }
-  },
-)
 
 /** ページ全体の取得状態 */
 const pageRequest = useRequest('投資情報の取得に失敗しました')
@@ -199,103 +123,46 @@ function onAccountChange(id: number): void {
   void getTradingAccountDetail(id)
 }
 
-/** 投資商品を登録する */
-async function addInvestmentProduct(): Promise<void> {
+/** 追加モーダルを開く */
+function openAddProductModal(): void {
   message.value = null
-  try {
-    await financialApi.postRegisterInvestmentProduct(
-      addProductForm.name,
-      addProductForm.type,
-      addProductForm.category,
-      addProductForm.currencyUnit as number,
-      addProductForm.key,
-    )
-  } catch (err: unknown) {
-    console.error('投資商品の登録に失敗しました', err)
-    message.value = { type: 'warning', text: '登録失敗' }
-    return
-  }
-  message.value = { type: 'success', text: '登録成功' }
-  resetAddProductForm()
+  addProductModalVisible.value = true
+}
+
+/** 投資商品の追加完了 */
+function onProductAdded(): void {
   addProductModalVisible.value = false
-  await pageRequest.run(getInvestmentProductList, () => {})
+  message.value = '商品を登録しました'
+  void reload()
 }
 
-/** 投資商品追加フォームをリセットする */
-function resetAddProductForm(): void {
-  addProductForm.name = ''
-  addProductForm.category = ''
-  addProductForm.type = ''
-  addProductForm.currencyUnit = null
-  addProductForm.key = ''
-}
-
-/** 投資商品追加をキャンセルする */
-function cancelAddInvestmentProduct(): void {
-  resetAddProductForm()
-  addProductModalVisible.value = false
-}
-
-/** 投資商品詳細を開く */
-async function openInvestmentProductDetailModal(product: InvestmentProduct): Promise<void> {
+/** 詳細モーダルを開く */
+function openDetailModal(product: InvestmentProduct): void {
   message.value = null
-  try {
-    const detail = await financialApi.getInvestmentProductDetail(product.investmentProductId)
-    viewingInvestmentProductDetail.value = {
-      investmentProduct: detail,
-      investmentProductAmountList: detail.investmentProductAmountList,
-      investmentProductRateList: detail.investmentProductRateList,
-    }
-  } catch (err: unknown) {
-    console.error('投資商品詳細の取得に失敗しました', err)
-    message.value = { type: 'warning', text: '詳細の取得に失敗しました' }
+  viewingProduct.value = product
+}
+
+/** 詳細モーダルで登録内容が変わったので、一覧と口座詳細へ反映する */
+function onProductChanged(): void {
+  void reload()
+  if (selectedAccountId.value !== null) {
+    void getTradingAccountDetail(selectedAccountId.value)
   }
 }
 
-/** 投資商品詳細を閉じる */
-function closeInvestmentProductDetail(): void {
-  viewingInvestmentProductDetail.value = null
+/** 投資商品の削除完了 */
+function onProductDeleted(): void {
+  viewingProduct.value = null
+  message.value = '商品を削除しました'
+  void reload()
 }
 
-/** 取得量登録を開く */
-function openAddAmountModal(): void {
-  addAmountModalProduct.value = viewingInvestmentProductDetail.value?.investmentProduct ?? null
-}
-
-/** 取得量登録をキャンセルする */
-function cancelAddInvestmentProductAmount(): void {
-  addAmountForm.tradingAccountId = null
-  addAmountForm.tradingAccountCategoryId = null
-  addAmountForm.date = ''
-  addAmountForm.amount = ''
-  addAmountForm.price = ''
-  addAmountModalProduct.value = null
-}
-
-/** 取得量を登録する */
-async function addInvestmentProductAmount(): Promise<void> {
-  if (addAmountModalProduct.value === null) {
-    return
-  }
-  message.value = null
-  try {
-    await financialApi.postRegisterInvestmentProductAmount(
-      addAmountModalProduct.value.investmentProductId,
-      addAmountForm.tradingAccountId as number,
-      addAmountForm.tradingAccountCategoryId as number,
-      dayjs(addAmountForm.date).format('YYYY-MM-DD'),
-      Number(addAmountForm.amount),
-      Number(addAmountForm.price),
-    )
-  } catch (err: unknown) {
-    console.error('取得量の登録に失敗しました', err)
-    message.value = { type: 'warning', text: '登録失敗' }
-    return
-  }
-  message.value = { type: 'success', text: '登録成功' }
-  // 口座・預り区分・日付・取得単価は維持し、取得量のみクリアする
-  addAmountForm.amount = ''
-  addAmountModalProduct.value = null
+/** 最新レートがいつのものかの表示文言 */
+function rateDateText(product: InvestmentProduct): string {
+  const date = product.latestRateDate
+    ? `${dayjs(product.latestRateDate).format('M/D')} 時点`
+    : '株価は未取得'
+  return product.enable ? date : `${date}（取得停止中）`
 }
 
 /** 展開状態を切り替える */
@@ -304,20 +171,6 @@ function onExpandChange(id: number): void {
     expandSet.delete(id)
   } else {
     expandSet.add(id)
-  }
-}
-
-/** カテゴリ候補を追加する */
-function addCategoryCandidate(value: string): void {
-  if (value && !investmentProductCategoryList.value.includes(value)) {
-    investmentProductCategoryList.value.push(value)
-  }
-}
-
-/** 取得方式候補を追加する */
-function addTypeCandidate(value: string): void {
-  if (value && !investmentProductTypeList.value.includes(value)) {
-    investmentProductTypeList.value.push(value)
   }
 }
 
@@ -362,13 +215,7 @@ onMounted(reload)
       </button>
     </div>
 
-    <span
-      v-if="message"
-      class="ml-2 text-sm"
-      :class="message.type === 'success' ? 'text-green-500' : 'text-yellow-500'"
-    >
-      {{ message.text }}
-    </span>
+    <span v-if="message" role="status" class="ml-2 text-sm text-green-500">{{ message }}</span>
 
     <RequestStatus
       :loading="pageRequest.loading.value"
@@ -379,7 +226,7 @@ onMounted(reload)
     <!-- Product 表示 -->
     <template v-if="viewType === 'product'">
       <div class="flex flex-wrap items-center justify-between gap-4">
-        <Button @click="addProductModalVisible = true">投資商品追加</Button>
+        <Button @click="openAddProductModal">投資商品追加</Button>
         <div class="flex flex-col gap-1 text-sm">
           <div>
             収益額:
@@ -449,7 +296,16 @@ onMounted(reload)
                   type="static-price"
                   :investment-currency-unit="currencyById(item.currencyUnitId)"
                   :adjust-number-of-decimal-point="2"
-                />
+                /><br />
+                <span
+                  class="text-xs"
+                  :class="
+                    item.enable && isStale(item.latestRateDate, RATE_STALE_DAYS)
+                      ? 'text-amber-400'
+                      : 'text-muted-foreground'
+                  "
+                  >{{ rateDateText(item) }}</span
+                >
               </td>
               <td class="px-2 py-1">
                 <ValueDisplay
@@ -459,7 +315,7 @@ onMounted(reload)
                 <ValueDisplay :value="(item.latestRate / item.averageRate) * 100 - 100" type="percent" />
               </td>
               <td class="px-2 py-1">
-                <Button size="sm" @click="openInvestmentProductDetailModal(item)">詳細</Button>
+                <Button size="sm" @click="openDetailModal(item)">詳細</Button>
               </td>
             </tr>
           </tbody>
@@ -690,221 +546,26 @@ onMounted(reload)
       </div>
     </template>
 
-    <!-- 投資商品追加モーダル -->
-    <div
+    <InvestmentProductFormModal
       v-if="addProductModalVisible"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      @click.self="cancelAddInvestmentProduct"
-    >
-      <div class="w-full max-w-lg rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg">
-        <h3 class="mb-4 text-lg font-semibold">投資商品情報登録モーダル</h3>
-        <form class="flex flex-col gap-3" @submit.prevent="addInvestmentProduct">
-          <div class="flex items-center gap-3">
-            <label class="w-24 text-sm text-muted-foreground">名前</label>
-            <input
-              v-model="addProductForm.name"
-              type="text"
-              placeholder="Accenture"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-            />
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-24 text-sm text-muted-foreground">カテゴリ</label>
-            <input
-              v-model="addProductForm.category"
-              list="category-candidates"
-              type="text"
-              placeholder="米国株式"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-              @change="addCategoryCandidate(addProductForm.category)"
-            />
-            <datalist id="category-candidates">
-              <option v-for="c in investmentProductCategoryList" :key="c" :value="c" />
-            </datalist>
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-24 text-sm text-muted-foreground">取得方式</label>
-            <input
-              v-model="addProductForm.type"
-              list="type-candidates"
-              type="text"
-              placeholder="ScrapingService.Targets.YahooFinance"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-              @change="addTypeCandidate(addProductForm.type)"
-            />
-            <datalist id="type-candidates">
-              <option v-for="t in investmentProductTypeList" :key="t" :value="t" />
-            </datalist>
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-24 text-sm text-muted-foreground">通貨単位</label>
-            <select
-              v-model="addProductForm.currencyUnit"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-            >
-              <option :value="null" disabled>米ドル</option>
-              <option v-for="unit in investmentCurrencyUnitList" :key="unit.id" :value="unit.id">
-                {{ unit.name }}
-              </option>
-            </select>
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-24 text-sm text-muted-foreground">キー情報</label>
-            <input
-              v-model="addProductForm.key"
-              type="text"
-              placeholder="ACN"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-            />
-          </div>
-          <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" @click="cancelAddInvestmentProduct">キャンセル</Button>
-            <Button type="submit" :disabled="!addProductFormValid">登録</Button>
-          </div>
-        </form>
-      </div>
-    </div>
+      :product="null"
+      :currency-unit-list="investmentCurrencyUnitList"
+      :category-list="investmentProductCategoryList"
+      :type-list="investmentProductTypeList"
+      @close="addProductModalVisible = false"
+      @saved="onProductAdded"
+    />
 
-    <!-- 投資商品詳細モーダル -->
-    <div
-      v-if="viewingInvestmentProductDetail"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      @click.self="closeInvestmentProductDetail"
-    >
-      <div class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg">
-        <div class="mb-4 flex items-center justify-between">
-          <h3 class="text-lg font-semibold">
-            {{ viewingInvestmentProductDetail.investmentProduct.name }}
-          </h3>
-          <Button variant="outline" size="sm" @click="closeInvestmentProductDetail">閉じる</Button>
-        </div>
-        <Button class="mb-3 self-start" size="sm" @click="openAddAmountModal">取得量登録</Button>
-        <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
-          <table class="w-full min-w-[680px] text-sm">
-            <thead class="bg-muted text-muted-foreground">
-              <tr>
-                <th class="w-[130px] px-2 py-1 text-left">証券口座</th>
-                <th class="w-[130px] px-2 py-1 text-left">日付</th>
-                <th class="w-[130px] px-2 py-1 text-left">取得単価</th>
-                <th class="w-[130px] px-2 py-1 text-left">取得量</th>
-                <th class="w-[130px] px-2 py-1 text-left">取得額</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(item, index) in viewingInvestmentProductDetail.investmentProductAmountList"
-                :key="index"
-                class="border-t border-border text-foreground"
-              >
-                <td class="px-2 py-1">
-                  <img
-                    :src="item.tradingAccountLogo"
-                    :title="item.tradingAccountName"
-                    class="max-h-[30px] max-w-[100px]"
-                  />
-                </td>
-                <td class="px-2 py-1">{{ dayjs(item.date).format('YYYY-MM-DD') }}</td>
-                <td class="px-2 py-1">
-                  <ValueDisplay
-                    :value="item.price"
-                    type="static-price"
-                    :investment-currency-unit="
-                      currencyById(viewingInvestmentProductDetail.investmentProduct.currencyUnitId)
-                    "
-                    :adjust-number-of-decimal-point="2"
-                  />
-                </td>
-                <td class="px-2 py-1">{{ item.amount.toLocaleString() }}</td>
-                <td class="px-2 py-1">
-                  <ValueDisplay
-                    :value="item.price * item.amount"
-                    type="static-price"
-                    :investment-currency-unit="
-                      currencyById(viewingInvestmentProductDetail.investmentProduct.currencyUnitId)
-                    "
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- 取得量登録モーダル -->
-    <div
-      v-if="addAmountModalProduct"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      @click.self="cancelAddInvestmentProductAmount"
-    >
-      <div class="w-full max-w-lg rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg">
-        <h3 class="mb-2 text-lg font-semibold">投資商品取得量登録モーダル</h3>
-        <div class="mb-3 text-sm text-muted-foreground">{{ addAmountModalProduct.name }}</div>
-        <form class="flex flex-col gap-3" @submit.prevent="addInvestmentProductAmount">
-          <div class="flex items-center gap-3">
-            <label class="w-28 text-sm text-muted-foreground">口座</label>
-            <select
-              v-model="addAmountForm.tradingAccountId"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-            >
-              <option :value="null" disabled>SBI証券</option>
-              <option v-for="item in tradingAccountList" :key="item.tradingAccountId" :value="item.tradingAccountId">
-                {{ item.name }}
-              </option>
-            </select>
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-28 text-sm text-muted-foreground">預り区分</label>
-            <select
-              v-model="addAmountForm.tradingAccountCategoryId"
-              :disabled="!selectedTradingAccount"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground disabled:opacity-50"
-            >
-              <option :value="null" disabled>預り区分</option>
-              <option
-                v-for="cat in selectedTradingAccount?.tradingAccountCategories ?? []"
-                :key="cat.tradingAccountCategoryId"
-                :value="cat.tradingAccountCategoryId"
-              >
-                {{ cat.tradingAccountCategoryName }}
-              </option>
-            </select>
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-28 text-sm text-muted-foreground">取得量変更日</label>
-            <input
-              v-model="addAmountForm.date"
-              type="date"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-            />
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-28 text-sm text-muted-foreground">取得量</label>
-            <input
-              v-model="addAmountForm.amount"
-              type="text"
-              placeholder="100"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-            />
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="w-28 text-sm text-muted-foreground">取得単価</label>
-            <input
-              v-model="addAmountForm.price"
-              type="text"
-              placeholder="16.516"
-              class="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
-            />
-          </div>
-          <div class="text-sm text-muted-foreground">
-            金額 : {{ (Number(addAmountForm.amount) * Number(addAmountForm.price)).toLocaleString() }}
-          </div>
-          <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" @click="cancelAddInvestmentProductAmount">キャンセル</Button>
-            <Button type="submit" :disabled="!addAmountFormValid">登録</Button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <InvestmentProductDetailModal
+      v-if="viewingProduct"
+      :product="viewingProduct"
+      :currency-unit-list="investmentCurrencyUnitList"
+      :category-list="investmentProductCategoryList"
+      :type-list="investmentProductTypeList"
+      :trading-account-list="tradingAccountList"
+      @close="viewingProduct = null"
+      @changed="onProductChanged"
+      @deleted="onProductDeleted"
+    />
   </div>
 </template>

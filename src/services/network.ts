@@ -1,5 +1,5 @@
 import { http } from '@/lib/http'
-import type { WakeOnLanTarget } from '@/models/wake-on-lan-target.model'
+import type { WakeOnLanTarget, WakeOnLanTargetStatus } from '@/models/wake-on-lan-target.model'
 import type { DhcpLease } from '@/models/dhcp-lease.model'
 
 /**
@@ -24,6 +24,10 @@ export const networkApi = {
   /** Wake on LAN 対象の一覧を取得する */
   getWakeOnLanTargets: () =>
     http.get<WakeOnLanTarget[]>('api/network-api/get-wake-on-lan-target-list'),
+
+  /** Wake on LAN 対象の起動状態を取得する */
+  getWakeOnLanTargetStatuses: () =>
+    http.get<WakeOnLanTargetStatus[]>('api/network-api/get-wake-on-lan-target-statuses'),
 
   /** DHCP 払い出し中リストを取得する */
   getDhcpLeases: () => http.get<DhcpLease[]>('api/network-api/get-dhcp-leases'),

@@ -3,12 +3,15 @@ import type { Asset } from '@/models/asset.model'
 import type { Transaction } from '@/models/transaction.model'
 import type {
   InvestmentProduct,
+  InvestmentProductAmountInput,
   InvestmentProductDetail,
+  InvestmentProductInput,
 } from '@/models/investment-product.model'
 import type { InvestmentCurrencyUnit } from '@/models/investment-currency-unit.model'
 import type { InvestmentAsset } from '@/models/investment-asset.model'
 import type { TradingAccount } from '@/models/trading-account.model'
 import type { TradingAccountDetail } from '@/models/trading-account-detail.model'
+import type { LatestDataDates } from '@/models/latest-data-dates.model'
 
 /**
  * 家計簿・投資の REST API。
@@ -28,38 +31,34 @@ export const financialApi = {
   getTransactions: (from: string, to: string) =>
     http.get<Transaction[]>('api/financial-api/get-transactions', { params: { from, to } }),
 
-  /** 投資商品を登録する */
-  postRegisterInvestmentProduct: (
-    name: string,
-    type: string,
-    category: string,
-    currencyUnitId: number,
-    key: string,
-  ) =>
-    http.post<{ result: boolean }>('api/financial-api/post-register-investment-product', {
-      name,
-      type,
-      category,
-      currencyUnitId,
-      key,
+  /** 家計簿・株価・為替レートの最終日を取得する */
+  getLatestDataDates: () => http.get<LatestDataDates>('api/financial-api/get-latest-data-dates'),
+
+  /** 投資商品を登録・更新する */
+  postRegisterInvestmentProduct: (product: InvestmentProductInput) =>
+    http.post<{ result: boolean }>('api/financial-api/post-register-investment-product', product),
+
+  /** 投資商品を削除する。保有量が残っている商品は削除できない */
+  postDeleteInvestmentProduct: (investmentProductId: number) =>
+    http.post<{ result: boolean }>('api/financial-api/post-delete-investment-product', {
+      investmentProductId,
     }),
 
-  /** 投資商品の保有量を登録する */
-  postRegisterInvestmentProductAmount: (
-    investmentProductId: number,
-    tradingAccountId: number,
-    tradingAccountCategoryId: number,
-    date: string,
-    amount: number,
-    price: number,
-  ) =>
-    http.post<{ result: boolean }>('api/financial-api/post-register-investment-product-amount', {
-      investmentProductId,
-      tradingAccountId,
-      tradingAccountCategoryId,
-      date,
+  /** 投資商品の保有量を登録・更新する */
+  postRegisterInvestmentProductAmount: (amount: InvestmentProductAmountInput) =>
+    http.post<{ result: boolean }>(
+      'api/financial-api/post-register-investment-product-amount',
       amount,
-      price,
+    ),
+
+  /** 投資商品の保有量を削除する */
+  postDeleteInvestmentProductAmount: (
+    investmentProductId: number,
+    investmentProductAmountId: number,
+  ) =>
+    http.post<{ result: boolean }>('api/financial-api/post-delete-investment-product-amount', {
+      investmentProductId,
+      investmentProductAmountId,
     }),
 
   /** 投資商品の詳細（保有量・レート履歴付き）を取得する */
