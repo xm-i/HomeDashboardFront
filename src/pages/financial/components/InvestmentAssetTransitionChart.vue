@@ -72,10 +72,11 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
   const typeValue = chartTypes[selectedTypeIndex.value].value
   const unitValue = chartUnits[selectedUnitIndex.value].value
   const products = data.investmentAssetProducts
-  const firstRates = products[0]?.dailyRates ?? []
 
-  // 対象日付一覧
-  const dates = firstRates.filter((x) => isTargetDate(x.date, unitValue)).map((x) => x.date)
+  // 対象日付一覧。商品ごとに買った日が違うので、全商品の日付をまとめる
+  const dates = [...new Set(products.flatMap((x) => x.dailyRates.map((r) => r.date)))]
+    .filter((date) => isTargetDate(date, unitValue))
+    .sort()
   // 対象日付の高速判定用 Set（includes の線形探索を O(1) 化する）
   const targetDateSet = new Set(dates)
 
@@ -86,7 +87,7 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
   // 商品ごとの系列（最終評価額の昇順）
   const productSeries = [...products]
     .map((x) => {
-      const latest = x.dailyRates[firstRates.length - 1]
+      const latest = x.dailyRates[x.dailyRates.length - 1]
       const order = latest ? latest.amount * latest.rate * latest.currencyRate : 0
       return { product: x, order }
     })
