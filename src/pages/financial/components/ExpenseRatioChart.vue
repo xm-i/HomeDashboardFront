@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import Highcharts from 'highcharts'
 import ChartBase from '@/components/common/ChartBase.vue'
-import { getHighChartsColor } from '@/lib/highcharts'
-import { getMfTransactionLargeCategoryId } from '../utils/util'
+import { chartTheme } from '@/lib/highcharts'
+import { getLargeCategoryColor } from '../utils/util'
 import { TransactionCondition } from '@/models/condition.model'
 import type { Transaction } from '@/models/transaction.model'
 
@@ -60,10 +60,13 @@ function tooltipFormatter(this: Highcharts.TooltipFormatterContextObject): strin
   return `${this.key}<br>${Highcharts.numberFormat(value, 0, '', ',')}円<br>(${Highcharts.numberFormat((value / sunburstParentValue(point)) * 100, 2, '.', ',')}%)`
 }
 
-/** データラベルのフォーマッタ */
+/** データラベルのフォーマッタ。中心（いま表示している分類）は金額、それ以外は割合を出す */
 function dataLabelFormatter(this: Highcharts.PointLabelObject): string {
   const point = this.point as Highcharts.Point
-  const value = (point as unknown as { value: number }).value
+  const { id, value } = point as unknown as { id: string; value: number }
+  if (id === ((point.series as unknown as { rootNode: string }).rootNode || 'root')) {
+    return `${this.key}<br>${Highcharts.numberFormat(value, 0, '', ',')}円`
+  }
   return `${this.key}<br>${Highcharts.numberFormat((value / sunburstParentValue(point)) * 100, 2, '.', ',')}%`
 }
 
@@ -78,7 +81,8 @@ const onSunburstClick: Highcharts.SeriesClickCallbackFunction = function (event)
   } else if (opt.parent === 'root') {
     fc.largeCategory = event.point.name
   } else {
-    fc.largeCategory = props.filterCondition.largeCategory
+    // 外側の輪を直接押したときも、どの大カテゴリの中かが分かるようにする
+    fc.largeCategory = opt.parent ?? props.filterCondition.largeCategory
     fc.middleCategory = event.point.name
   }
   emit('update:filterCondition', fc)
@@ -105,7 +109,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
     .map(([largeCategory, items]) => ({
       id: largeCategory,
       parent: 'root',
-      color: getHighChartsColor(getMfTransactionLargeCategoryId(largeCategory)),
+      color: getLargeCategoryColor(largeCategory),
       name: largeCategory,
       value: items.reduce((s, x) => s + -x.amount, 0),
     }))
@@ -122,7 +126,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
   )
 
   const data = [
-    { id: 'root', parent: '', name: 'ALL', value: total },
+    { id: 'root', parent: '', name: '合計', value: total },
     ...largeNodes,
     ...middleNodes,
   ]
@@ -152,10 +156,14 @@ const chartOptions = computed<Highcharts.Options>(() => {
           {
             level: 1,
             levelIsConstant: false,
-            dataLabels: { filter: { property: 'outerArcLength' } },
+            color: chartTheme.surface,
+            dataLabels: {
+              filter: { property: 'outerArcLength' },
+              style: { fontSize: '16px' },
+            },
           },
           { level: 2, colorByPoint: true },
-          { level: 3, colorVariation: { key: 'brightness', to: 0.3 } },
+          { level: 3, colorVariation: { key: 'brightness', to: -0.35 } },
         ],
       } as unknown as Highcharts.SeriesSunburstOptions,
     ],
@@ -182,8 +190,12 @@ watch(
       return
     }
     const series = chart.series[0] as unknown as { setRootNode: (id: string) => void }
-    // 同じ大カテゴリのまま中カテゴリが解除された場合は一段戻す
-    if (prev.largeCategory === cond.largeCategory && cond.middleCategory === null) {
+    // 同じ大カテゴリのまま中カテゴリが解除された場合は一段戻す（年月だけが変わったときは戻さない）
+    if (
+      prev.middleCategory !== null &&
+      prev.largeCategory === cond.largeCategory &&
+      cond.middleCategory === null
+    ) {
       const fc = new TransactionCondition()
       fc.month = props.filterCondition.month
       fc.largeCategories = props.filterCondition.largeCategories

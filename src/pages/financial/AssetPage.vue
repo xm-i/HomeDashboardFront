@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useLocalStorage } from '@vueuse/core'
 import DateRangeSelector from '@/components/common/DateRangeSelector.vue'
+import Panel from '@/components/common/Panel.vue'
 import AssetTransitionChart from './components/AssetTransitionChart.vue'
 import AssetRatioChart from './components/AssetRatioChart.vue'
 import type { DateRange } from '@/models/date-range.model'
@@ -42,13 +43,17 @@ watch(
 <template>
   <div class="space-y-4">
     <DateRangeSelector v-model:date-range="selectedDateRange" />
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <div class="h-[480px]">
-        <AssetTransitionChart :date-range="selectedDateRange" />
-      </div>
-      <div class="h-[480px]">
-        <AssetRatioChart :date-range="selectedDateRange" />
-      </div>
+    <div class="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <Panel>
+        <div class="h-[460px]">
+          <AssetTransitionChart :date-range="selectedDateRange" />
+        </div>
+      </Panel>
+      <Panel>
+        <div class="h-[460px]">
+          <AssetRatioChart :date-range="selectedDateRange" />
+        </div>
+      </Panel>
     </div>
   </div>
 </template>

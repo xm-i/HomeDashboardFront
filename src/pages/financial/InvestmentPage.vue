@@ -2,7 +2,9 @@
 import { onMounted, reactive, ref } from 'vue'
 import dayjs from 'dayjs'
 import { Button } from '@/components/ui/button'
+import Panel from '@/components/common/Panel.vue'
 import RequestStatus from '@/components/common/RequestStatus.vue'
+import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import { useRequest } from '@/composables/useRequest'
 import ValueDisplay from './components/ValueDisplay.vue'
 import InvestmentPortfolioChart from './components/InvestmentPortfolioChart.vue'
@@ -195,27 +197,19 @@ onMounted(reload)
 
 <template>
   <div class="space-y-4">
-    <!-- 表示モード切替 -->
-    <div class="inline-flex overflow-hidden rounded-md border border-border">
-      <button
-        type="button"
-        class="px-3 py-1 text-sm"
-        :class="viewType === 'product' ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground'"
-        @click="viewType = 'product'"
-      >
-        Product
-      </button>
-      <button
-        type="button"
-        class="px-3 py-1 text-sm"
-        :class="viewType === 'account' ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground'"
-        @click="viewType = 'account'"
-      >
-        Account
-      </button>
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- 表示モード切替 -->
+      <SegmentedControl
+        v-model="viewType"
+        aria-label="表示の切り替え"
+        :options="[
+          { value: 'product', label: 'Product' },
+          { value: 'account', label: 'Account' },
+        ]"
+      />
+      <Button v-if="viewType === 'product'" @click="openAddProductModal">投資商品追加</Button>
+      <span v-if="message" role="status" class="text-sm text-positive">{{ message }}</span>
     </div>
-
-    <span v-if="message" role="status" class="ml-2 text-sm text-green-500">{{ message }}</span>
 
     <RequestStatus
       :loading="pageRequest.loading.value"
@@ -225,67 +219,79 @@ onMounted(reload)
 
     <!-- Product 表示 -->
     <template v-if="viewType === 'product'">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <Button @click="openAddProductModal">投資商品追加</Button>
-        <div class="flex flex-col gap-1 text-sm">
+      <Panel>
+        <dl class="flex flex-wrap gap-x-10 gap-y-4">
           <div>
-            収益額:
-            <ValueDisplay :value="totalProfit ?? NaN" :investment-currency-unit="yenCurrency" />
+            <dt class="text-[13px] text-muted-foreground">評価額</dt>
+            <dd class="text-2xl font-light">
+              <ValueDisplay
+                :value="totalValuation ?? NaN"
+                type="static-price"
+                :investment-currency-unit="yenCurrency"
+              />
+            </dd>
           </div>
           <div>
-            収益率:
-            <ValueDisplay :value="rateOfReturn ?? NaN" type="percent" :investment-currency-unit="yenCurrency" />
+            <dt class="text-[13px] text-muted-foreground">収益額</dt>
+            <dd class="text-2xl font-light">
+              <ValueDisplay :value="totalProfit ?? NaN" :investment-currency-unit="yenCurrency" />
+            </dd>
           </div>
           <div>
-            評価額:
-            <ValueDisplay
-              :value="totalValuation ?? NaN"
-              type="static-price"
-              :investment-currency-unit="yenCurrency"
+            <dt class="text-[13px] text-muted-foreground">収益率</dt>
+            <dd class="text-2xl font-light">
+              <ValueDisplay
+                :value="rateOfReturn ?? NaN"
+                type="percent"
+                :investment-currency-unit="yenCurrency"
+              />
+            </dd>
+          </div>
+        </dl>
+      </Panel>
+
+      <div class="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-2">
+        <Panel>
+          <div class="h-[460px] md:h-[520px]">
+            <InvestmentPortfolioChart
+              :investment-product-list="investmentProductList"
+              :investment-currency-unit-list="investmentCurrencyUnitList"
             />
           </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div class="aspect-square">
-          <InvestmentPortfolioChart
-            :investment-product-list="investmentProductList"
-            :investment-currency-unit-list="investmentCurrencyUnitList"
-          />
-        </div>
-        <div class="aspect-square">
-          <InvestmentAssetTransitionChart />
-        </div>
+        </Panel>
+        <Panel>
+          <div class="h-[520px]">
+            <InvestmentAssetTransitionChart />
+          </div>
+        </Panel>
       </div>
 
       <!-- 投資商品テーブル -->
-      <div class="overflow-x-auto rounded-lg border border-border">
-        <table class="w-full min-w-[680px] text-sm">
-          <thead class="bg-muted text-muted-foreground">
+      <Panel class="overflow-x-auto p-2 md:p-3">
+        <table class="data-table min-w-[680px]">
+          <thead>
             <tr>
-              <th class="px-2 py-1 text-left">名前</th>
-              <th class="w-[130px] px-2 py-1 text-left">評価額</th>
-              <th class="w-[130px] px-2 py-1 text-left">現在値<br />取得平均単価</th>
-              <th class="w-[130px] px-2 py-1 text-left">損益額<br />(損益率)</th>
-              <th class="w-[130px] px-2 py-1 text-left">詳細</th>
+              <th>名前</th>
+              <th class="w-[130px]">評価額</th>
+              <th class="w-[130px]">現在値<br />取得平均単価</th>
+              <th class="w-[130px]">損益額<br />(損益率)</th>
+              <th class="w-[130px]">詳細</th>
             </tr>
           </thead>
           <tbody>
             <tr
               v-for="item in investmentProductList"
               :key="item.investmentProductId"
-              class="border-t border-border text-foreground"
             >
-              <td class="px-2 py-1">{{ item.name }}</td>
-              <td class="px-2 py-1">
+              <td>{{ item.name }}</td>
+              <td>
                 <ValueDisplay
                   :value="item.latestRate * item.amount"
                   type="static-price-with-yen"
                   :investment-currency-unit="currencyById(item.currencyUnitId)"
                 />
               </td>
-              <td class="px-2 py-1">
+              <td>
                 <ValueDisplay
                   :value="item.latestRate"
                   type="static-price"
@@ -301,26 +307,26 @@ onMounted(reload)
                   class="text-xs"
                   :class="
                     item.enable && isStale(item.latestRateDate, RATE_STALE_DAYS)
-                      ? 'text-amber-400'
+                      ? 'text-warning'
                       : 'text-muted-foreground'
                   "
                   >{{ rateDateText(item) }}</span
                 >
               </td>
-              <td class="px-2 py-1">
+              <td>
                 <ValueDisplay
                   :value="(item.latestRate - item.averageRate) * item.amount"
                   :investment-currency-unit="currencyById(item.currencyUnitId)"
                 /><br />
                 <ValueDisplay :value="(item.latestRate / item.averageRate) * 100 - 100" type="percent" />
               </td>
-              <td class="px-2 py-1">
-                <Button size="sm" @click="openDetailModal(item)">詳細</Button>
+              <td>
+                <Button variant="secondary" size="sm" @click="openDetailModal(item)">詳細</Button>
               </td>
             </tr>
           </tbody>
         </table>
-      </div>
+      </Panel>
     </template>
 
     <!-- Account 表示 -->
@@ -332,11 +338,12 @@ onMounted(reload)
             v-for="account in tradingAccountList"
             :key="account.tradingAccountId"
             type="button"
-            class="rounded-md border border-border px-3 py-1 text-sm"
+            :aria-pressed="selectedAccountId === account.tradingAccountId"
+            class="h-10 rounded-md px-3.5 text-left text-sm transition-colors"
             :class="
               selectedAccountId === account.tradingAccountId
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-background text-foreground'
+                ? 'bg-accent text-foreground'
+                : 'bg-card text-muted-foreground hover:text-foreground'
             "
             @click="onAccountChange(account.tradingAccountId)"
           >
@@ -352,47 +359,53 @@ onMounted(reload)
 
         <!-- 口座詳細 -->
         <div v-if="selectedAccount" class="min-w-0 flex-1 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <Panel class="flex flex-wrap items-center gap-x-10 gap-y-4">
             <img
               :src="selectedAccount.tradingAccountLogo"
               :title="selectedAccount.tradingAccountName"
               class="max-h-[60px] max-w-[200px]"
             />
-            <div class="flex flex-col gap-1 text-sm">
+            <dl class="flex flex-wrap gap-x-10 gap-y-4">
               <div>
-                収益額:
-                <ValueDisplay :value="selectedAccount.totalProfit" :investment-currency-unit="yenCurrency" />
+                <dt class="text-[13px] text-muted-foreground">評価額</dt>
+                <dd class="text-2xl font-light">
+                  <ValueDisplay
+                    :value="selectedAccount.totalValuation"
+                    type="static-price"
+                    :investment-currency-unit="yenCurrency"
+                  />
+                </dd>
               </div>
               <div>
-                収益率:
-                <ValueDisplay
-                  :value="selectedAccount.rateOfReturn"
-                  type="percent"
-                  :investment-currency-unit="yenCurrency"
-                />
+                <dt class="text-[13px] text-muted-foreground">収益額</dt>
+                <dd class="text-2xl font-light">
+                  <ValueDisplay :value="selectedAccount.totalProfit" :investment-currency-unit="yenCurrency" />
+                </dd>
               </div>
               <div>
-                評価額:
-                <ValueDisplay
-                  :value="selectedAccount.totalValuation"
-                  type="static-price"
-                  :investment-currency-unit="yenCurrency"
-                />
+                <dt class="text-[13px] text-muted-foreground">収益率</dt>
+                <dd class="text-2xl font-light">
+                  <ValueDisplay
+                    :value="selectedAccount.rateOfReturn"
+                    type="percent"
+                    :investment-currency-unit="yenCurrency"
+                  />
+                </dd>
               </div>
-            </div>
-          </div>
+            </dl>
+          </Panel>
 
-          <h2 class="text-lg font-semibold">サマリー</h2>
-          <div class="overflow-x-auto rounded-lg border border-border">
-            <table class="w-full min-w-[680px] text-sm">
-              <thead class="bg-muted text-muted-foreground">
+          <h2 class="pt-2 text-base font-medium">サマリー</h2>
+          <Panel class="overflow-x-auto p-2 md:p-3">
+            <table class="data-table min-w-[820px]">
+              <thead>
                 <tr>
-                  <th class="px-2 py-1 text-left">名前</th>
-                  <th class="w-[130px] px-2 py-1 text-left">購入量</th>
-                  <th class="w-[130px] px-2 py-1 text-left">取得平均額</th>
-                  <th class="w-[130px] px-2 py-1 text-left">現在価格</th>
-                  <th class="w-[130px] px-2 py-1 text-left">評価額</th>
-                  <th class="w-[130px] px-2 py-1 text-left">損益額<br />(損益率)</th>
+                  <th>名前</th>
+                  <th class="w-[130px]">購入量</th>
+                  <th class="w-[130px]">取得平均額</th>
+                  <th class="w-[130px]">現在価格</th>
+                  <th class="w-[130px]">評価額</th>
+                  <th class="w-[130px]">損益額<br />(損益率)</th>
                 </tr>
               </thead>
               <tbody>
@@ -401,40 +414,40 @@ onMounted(reload)
                   :key="item.investmentProductId"
                 >
                   <tr
-                    class="cursor-pointer border-t border-border text-foreground"
+                    class="cursor-pointer transition-colors hover:bg-muted/60"
                     @click="onExpandChange(item.investmentProductId)"
                   >
-                    <td class="px-2 py-1">
+                    <td>
                       <span v-if="item.tradingAccountCategoryDetailAmountList.length > 0" class="mr-1">{{
                         expandSet.has(item.investmentProductId) ? '▼' : '▶'
                       }}</span>
                       {{ item.name }}
                     </td>
-                    <td class="px-2 py-1">
+                    <td>
                       <ValueDisplay :value="item.amount" type="amount" :adjust-number-of-decimal-point="4" />
                     </td>
-                    <td class="px-2 py-1">
+                    <td>
                       <ValueDisplay
                         :value="item.averageRate"
                         type="static-price"
                         :investment-currency-unit="currencyById(item.currencyUnitId)"
                       />
                     </td>
-                    <td class="px-2 py-1">
+                    <td>
                       <ValueDisplay
                         :value="item.latestRate"
                         type="static-price-with-yen"
                         :investment-currency-unit="currencyById(item.currencyUnitId)"
                       />
                     </td>
-                    <td class="px-2 py-1">
+                    <td>
                       <ValueDisplay
                         :value="item.latestRate * item.amount"
                         type="static-price-with-yen"
                         :investment-currency-unit="currencyById(item.currencyUnitId)"
                       />
                     </td>
-                    <td class="px-2 py-1">
+                    <td>
                       <ValueDisplay
                         :value="(item.latestRate - item.averageRate) * item.amount"
                         :investment-currency-unit="currencyById(item.currencyUnitId)"
@@ -446,34 +459,34 @@ onMounted(reload)
                     <tr
                       v-for="child in item.tradingAccountCategoryDetailAmountList"
                       :key="child.tradingAccountCategoryName"
-                      class="border-t border-border bg-muted/30 text-foreground"
+                      class="bg-muted/50"
                     >
-                      <td class="px-2 py-1 pl-8">{{ child.tradingAccountCategoryName }}</td>
-                      <td class="px-2 py-1">
+                      <td class="pl-8">{{ child.tradingAccountCategoryName }}</td>
+                      <td>
                         <ValueDisplay :value="child.amount" type="amount" :adjust-number-of-decimal-point="4" />
                       </td>
-                      <td class="px-2 py-1">
+                      <td>
                         <ValueDisplay
                           :value="child.averageRate"
                           type="static-price"
                           :investment-currency-unit="currencyById(item.currencyUnitId)"
                         />
                       </td>
-                      <td class="px-2 py-1">
+                      <td>
                         <ValueDisplay
                           :value="item.latestRate"
                           type="static-price-with-yen"
                           :investment-currency-unit="currencyById(item.currencyUnitId)"
                         />
                       </td>
-                      <td class="px-2 py-1">
+                      <td>
                         <ValueDisplay
                           :value="item.latestRate * child.amount"
                           type="static-price-with-yen"
                           :investment-currency-unit="currencyById(item.currencyUnitId)"
                         />
                       </td>
-                      <td class="px-2 py-1">
+                      <td>
                         <ValueDisplay
                           :value="(item.latestRate - child.averageRate) * child.amount"
                           :investment-currency-unit="currencyById(item.currencyUnitId)"
@@ -485,32 +498,31 @@ onMounted(reload)
                 </template>
               </tbody>
             </table>
-          </div>
+          </Panel>
 
-          <h2 class="text-lg font-semibold">履歴</h2>
-          <div class="overflow-x-auto rounded-lg border border-border">
-            <table class="w-full min-w-[680px] text-sm">
-              <thead class="bg-muted text-muted-foreground">
+          <h2 class="pt-2 text-base font-medium">履歴</h2>
+          <Panel class="overflow-x-auto p-2 md:p-3">
+            <table class="data-table min-w-[920px]">
+              <thead>
                 <tr>
-                  <th class="w-[130px] px-2 py-1 text-left">預り区分</th>
-                  <th class="px-2 py-1 text-left">名前</th>
-                  <th class="w-[130px] px-2 py-1 text-left">日付</th>
-                  <th class="w-[130px] px-2 py-1 text-left">取得単価</th>
-                  <th class="w-[130px] px-2 py-1 text-left">取得量</th>
-                  <th class="w-[130px] px-2 py-1 text-left">取得額</th>
-                  <th class="w-[130px] px-2 py-1 text-left">現在価格<br />損益額<br />(損益率)</th>
+                  <th class="w-[130px]">預り区分</th>
+                  <th>名前</th>
+                  <th class="w-[130px]">日付</th>
+                  <th class="w-[130px]">取得単価</th>
+                  <th class="w-[130px]">取得量</th>
+                  <th class="w-[130px]">取得額</th>
+                  <th class="w-[130px]">現在価格<br />損益額<br />(損益率)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr
                   v-for="(item, index) in selectedAccount.tradingAccountDetailAmountList"
                   :key="index"
-                  class="border-t border-border text-foreground"
                 >
-                  <td class="px-2 py-1">{{ item.tradingAccountCategoryName }}</td>
-                  <td class="px-2 py-1">{{ item.investmentProductName }}</td>
-                  <td class="px-2 py-1">{{ dayjs(item.date).format('YYYY-MM-DD') }}</td>
-                  <td class="px-2 py-1">
+                  <td>{{ item.tradingAccountCategoryName }}</td>
+                  <td>{{ item.investmentProductName }}</td>
+                  <td>{{ dayjs(item.date).format('YYYY-MM-DD') }}</td>
+                  <td>
                     <ValueDisplay
                       :value="item.price"
                       type="static-price"
@@ -518,15 +530,15 @@ onMounted(reload)
                       :adjust-number-of-decimal-point="2"
                     />
                   </td>
-                  <td class="px-2 py-1">{{ item.amount.toLocaleString() }}</td>
-                  <td class="px-2 py-1">
+                  <td>{{ item.amount.toLocaleString() }}</td>
+                  <td>
                     <ValueDisplay
                       :value="item.price * item.amount"
                       type="static-price"
                       :investment-currency-unit="currencyById(item.currencyUnitId)"
                     />
                   </td>
-                  <td class="px-2 py-1">
+                  <td>
                     <ValueDisplay
                       :value="item.latestRate * item.amount"
                       type="static-price"
@@ -541,7 +553,7 @@ onMounted(reload)
                 </tr>
               </tbody>
             </table>
-          </div>
+          </Panel>
         </div>
       </div>
     </template>

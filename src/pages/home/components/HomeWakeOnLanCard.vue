@@ -98,53 +98,58 @@ watch(visibility, (state) => (state === 'visible' ? resume() : pause()), { immed
 
 <template>
   <HomeCard title="PCの起動" to="/network/wake-on-lan">
-    <ul v-if="targets && targets.length > 0" class="space-y-2">
+    <ul v-if="targets && targets.length > 0" class="mt-2 divide-y divide-border">
       <li
         v-for="target in targets"
         :key="target.macAddress"
-        class="flex items-center justify-between gap-3"
+        class="flex items-center justify-between gap-3 py-3"
       >
         <span class="min-w-0">
           <span class="block truncate text-sm">{{ target.deviceName }}</span>
           <span
             v-if="statuses"
-            class="flex items-center gap-1 text-xs"
-            :class="statuses.get(target.macAddress) ? 'text-emerald-400' : 'text-muted-foreground'"
+            class="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted-foreground"
           >
-            <span aria-hidden="true" class="size-2 rounded-full bg-current" />
+            <span
+              aria-hidden="true"
+              class="size-2 shrink-0 rounded-full"
+              :class="statuses.get(target.macAddress) ? 'bg-positive' : 'bg-muted-foreground/50'"
+            />
             {{ statuses.get(target.macAddress) ? '起動中' : '応答なし' }}
           </span>
-        </span>
-        <span class="flex shrink-0 items-center gap-2">
           <span
             v-if="resultText(target)"
             role="status"
-            class="text-xs"
-            :class="result?.ok ? 'text-muted-foreground' : 'text-red-400'"
+            class="mt-0.5 block text-[13px]"
+            :class="result?.ok ? 'text-muted-foreground' : 'text-negative'"
           >
             {{ resultText(target) }}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            :disabled="sendingMacAddress !== null"
-            :aria-label="`${target.deviceName}を起動`"
-            @click="wake(target)"
-          >
-            <Power class="size-4" />
-            起動
-          </Button>
         </span>
+        <Button
+          variant="secondary"
+          class="shrink-0 px-3.5 font-normal"
+          :disabled="sendingMacAddress !== null"
+          :aria-label="`${target.deviceName}を起動`"
+          @click="wake(target)"
+        >
+          <Power class="size-4" />
+          起動
+        </Button>
       </li>
     </ul>
-    <div v-else-if="targets" class="text-sm text-muted-foreground">登録済みの機器がありません</div>
+    <div v-else-if="targets" class="mt-3 text-sm text-muted-foreground">
+      登録済みの機器がありません
+    </div>
     <RequestStatus
+      class="mt-3"
       :loading="loading && targets === null"
       :error-message="errorMessage"
       @retry="reload"
     />
     <RequestStatus
       v-if="targets && targets.length > 0"
+      class="mt-3"
       :error-message="statusRequest.errorMessage.value"
       @retry="reloadStatuses"
     />

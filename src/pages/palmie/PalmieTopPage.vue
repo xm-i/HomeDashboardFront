@@ -71,7 +71,7 @@ onMounted(() => {
         v-model="searchWord"
         type="text"
         placeholder="input search text"
-        class="h-10 w-full rounded-md border border-input bg-background pl-3 pr-9 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+        class="h-10 w-full rounded-md bg-card pl-3 pr-9 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
       />
       <Search class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
     </div>
@@ -88,7 +88,7 @@ onMounted(() => {
         v-for="dailyLesson in dailyLessons"
         :key="`daily-${dailyLesson.course.id}`"
         :to="`/palmie/${dailyLesson.course.id}`"
-        class="flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md"
+        class="flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground transition-colors hover:bg-accent"
       >
         <div class="relative w-full pt-[65%]">
           <img
@@ -98,7 +98,7 @@ onMounted(() => {
           />
         </div>
         <div class="flex flex-col gap-1 p-3">
-          <h4 class="line-clamp-2 text-sm font-semibold">{{ dailyLesson.course.title }}</h4>
+          <h4 class="line-clamp-2 text-sm font-medium">{{ dailyLesson.course.title }}</h4>
           <div class="text-xs text-muted-foreground">Level: [{{ dailyLesson.level }}]</div>
         </div>
       </RouterLink>
@@ -107,7 +107,7 @@ onMounted(() => {
         v-for="primeLesson in primeLessons"
         :key="`prime-${primeLesson.course.id}`"
         :to="`/palmie/${primeLesson.course.id}`"
-        class="flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md"
+        class="flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground transition-colors hover:bg-accent"
       >
         <div class="relative w-full pt-[65%]">
           <img
@@ -117,7 +117,7 @@ onMounted(() => {
           />
         </div>
         <div class="flex flex-col gap-1 p-3">
-          <h4 class="line-clamp-2 text-sm font-semibold">{{ primeLesson.course.title }}</h4>
+          <h4 class="line-clamp-2 text-sm font-medium">{{ primeLesson.course.title }}</h4>
           <div class="text-xs text-muted-foreground">Level: [{{ primeLesson.level }}]</div>
         </div>
       </RouterLink>

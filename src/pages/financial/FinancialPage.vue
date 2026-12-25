@@ -8,7 +8,7 @@ import { RouterView } from 'vue-router'
 </script>
 
 <template>
-  <div class="p-4 md:p-6">
+  <div>
     <RouterView />
   </div>
 </template>

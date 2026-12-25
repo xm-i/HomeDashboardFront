@@ -18,23 +18,23 @@ defineProps<{
 </script>
 
 <template>
-  <div class="space-y-1">
-    <div class="text-foreground">
-      <span class="text-3xl font-bold tabular-nums">{{ powerText }}</span> W
-      <span class="text-muted-foreground">（{{ pricePerHourText }}円/h）</span>
+  <div>
+    <div class="text-[46px] font-light leading-tight">
+      {{ powerText }}<span class="ml-1.5 text-xl text-muted-foreground">W</span>
     </div>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
       <span
-        class="inline-flex items-center gap-1.5"
-        :class="status.type === 'live' ? 'text-muted-foreground' : 'text-yellow-500'"
+        class="inline-flex items-center gap-1.5 whitespace-nowrap"
+        :class="status.type === 'live' ? '' : 'text-warning'"
       >
         <span
-          class="size-2 rounded-full"
-          :class="status.type === 'live' ? 'bg-emerald-400' : 'bg-yellow-500'"
+          class="size-2 shrink-0 rounded-full"
+          :class="status.type === 'live' ? 'bg-positive' : 'bg-warning'"
         />
         {{ status.text }}
       </span>
-      <span v-if="measuredAt" class="text-muted-foreground">{{ measuredAt }}</span>
+      <span>1時間あたり {{ pricePerHourText }}円</span>
+      <span v-if="measuredAt" class="tabular-nums">{{ measuredAt }}</span>
     </div>
   </div>
 </template>

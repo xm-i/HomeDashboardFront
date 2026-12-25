@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useLocalStorage } from '@vueuse/core'
+import { X } from 'lucide-vue-next'
 import DateRangeSelector from '@/components/common/DateRangeSelector.vue'
+import Panel from '@/components/common/Panel.vue'
 import RequestStatus from '@/components/common/RequestStatus.vue'
 import ExpenseTransitionChart from './components/ExpenseTransitionChart.vue'
 import ExpenseRatioChart from './components/ExpenseRatioChart.vue'
@@ -17,7 +19,7 @@ import type { Transaction } from '@/models/transaction.model'
  * 支出ページ。
  * Angular 版 `ExpenseComponent` を移植する。
  * - 日付範囲で取引を取得し、推移チャート・割合チャート・生データテーブルを表示する。
- * - フィルター条件は推移/割合チャートと双方向（v-model）で共有する。
+ * - フィルター条件は推移/割合チャートと双方向（v-model）で共有し、画面上部のボタンで外せる。
  */
 
 // 永続化（Angular 版 cookie startDate / endDate）
@@ -37,6 +39,30 @@ const transactions = ref<Transaction[]>([])
 
 /** フィルター条件 */
 const filterCondition = ref<TransactionCondition>(new TransactionCondition())
+
+/** 絞り込み条件の一部を変えた新しい条件にする */
+function updateFilter(changes: Partial<TransactionCondition>): void {
+  filterCondition.value = Object.assign(new TransactionCondition(), filterCondition.value, changes)
+}
+
+/** 効いている絞り込み条件（年月・カテゴリ）と、それを外す操作 */
+const filterChips = computed<{ label: string; clear: () => void }[]>(() => {
+  const { month, largeCategory, middleCategory } = filterCondition.value
+  const chips = []
+  if (month !== null) {
+    chips.push({
+      label: dayjs(`${month}-01`).format('YYYY年M月'),
+      clear: () => updateFilter({ month: null }),
+    })
+  }
+  if (largeCategory !== null || middleCategory !== null) {
+    chips.push({
+      label: [largeCategory, middleCategory].filter((x) => x !== null).join(' / '),
+      clear: () => updateFilter({ largeCategory: null, middleCategory: null }),
+    })
+  }
+  return chips
+})
 
 const { loading, errorMessage, run } = useRequest('取引の取得に失敗しました')
 
@@ -64,47 +90,41 @@ watch(selectedDateRange, () => void reload(), { deep: true, immediate: true })
 
 <template>
   <div class="space-y-4">
-    <DateRangeSelector v-model:date-range="selectedDateRange" />
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <DateRangeSelector v-model:date-range="selectedDateRange" />
+
+      <!-- 絞り込み条件。押すと、その条件を外す -->
+      <button
+        v-for="chip in filterChips"
+        :key="chip.label"
+        type="button"
+        :aria-label="`${chip.label}の絞り込みを外す`"
+        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm transition-colors hover:bg-accent"
+        @click="chip.clear"
+      >
+        {{ chip.label }}
+        <X class="size-3.5 text-muted-foreground" />
+      </button>
+      <span v-if="filterChips.length === 0" class="text-[13px] text-muted-foreground">
+        グラフを押すと絞り込めます
+      </span>
+    </div>
     <RequestStatus :loading="loading" :error-message="errorMessage" @retry="reload" />
 
-    <!-- フィルター条件表示 -->
-    <div class="space-y-2">
-      <div class="text-sm text-muted-foreground">フィルター条件:</div>
-      <div class="flex flex-wrap items-center gap-2 text-sm">
-        <span>年月:</span>
-        <input
-          type="text"
-          disabled
-          :value="filterCondition.month ?? ''"
-          class="h-8 w-28 rounded-md border border-input bg-muted px-2 text-foreground"
-        />
-        <span>大カテゴリ:</span>
-        <input
-          type="text"
-          disabled
-          :value="filterCondition.largeCategory ?? ''"
-          class="h-8 w-32 rounded-md border border-input bg-muted px-2 text-foreground"
-        />
-        <span>中カテゴリ:</span>
-        <input
-          type="text"
-          disabled
-          :value="filterCondition.middleCategory ?? ''"
-          class="h-8 w-32 rounded-md border border-input bg-muted px-2 text-foreground"
-        />
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <div class="h-[480px]">
-        <ExpenseTransitionChart
-          :transactions="transactions"
-          v-model:filter-condition="filterCondition"
-        />
-      </div>
-      <div class="h-[480px]">
-        <ExpenseRatioChart :transactions="transactions" v-model:filter-condition="filterCondition" />
-      </div>
+    <div class="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <Panel>
+        <div class="h-[480px]">
+          <ExpenseTransitionChart
+            :transactions="transactions"
+            v-model:filter-condition="filterCondition"
+          />
+        </div>
+      </Panel>
+      <Panel>
+        <div class="h-[480px]">
+          <ExpenseRatioChart :transactions="transactions" v-model:filter-condition="filterCondition" />
+        </div>
+      </Panel>
     </div>
 
     <ExpenseRawDataViewer :transactions="transactions" :filter-condition="filterCondition" />

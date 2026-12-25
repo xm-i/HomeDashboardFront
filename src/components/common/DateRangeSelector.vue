@@ -99,14 +99,14 @@ function onEndChange(event: Event): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
     <!-- 日付入力 -->
     <div class="flex flex-wrap items-center gap-2">
       <input
         :type="inputType"
         :value="startValue"
         :max="maxValue"
-        class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+        class="h-10 rounded-md bg-card px-3 text-sm text-foreground"
         @change="onStartChange"
       />
       <span class="text-muted-foreground">〜</span>
@@ -114,18 +114,19 @@ function onEndChange(event: Event): void {
         :type="inputType"
         :value="endValue"
         :max="maxValue"
-        class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+        class="h-10 rounded-md bg-card px-3 text-sm text-foreground"
         @change="onEndChange"
       />
     </div>
 
     <!-- プリセット -->
-    <div class="flex flex-wrap gap-2">
+    <div class="flex max-w-full overflow-x-auto rounded-md bg-card p-1">
       <Button
         v-for="preset in presets"
         :key="preset.label"
-        variant="outline"
+        variant="ghost"
         size="sm"
+        class="h-8 rounded-sm px-3 font-normal"
         @click="applyPreset(preset.range())"
       >
         {{ preset.label }}

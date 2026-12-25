@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import dayjs from 'dayjs'
+import Panel from '@/components/common/Panel.vue'
 import RequestStatus from '@/components/common/RequestStatus.vue'
 import CurrentPower from './components/CurrentPower.vue'
 import ElectricPowerChart from './components/ElectricPowerChart.vue'
@@ -53,7 +54,7 @@ onMounted(reload)
 </script>
 
 <template>
-  <div class="space-y-3">
+  <Panel class="space-y-6">
     <CurrentPower
       :measured-at="measuredAt"
       :power-text="powerText"
@@ -64,5 +65,5 @@ onMounted(reload)
     <div class="h-[520px]">
       <ElectricPowerChart ref="chartRef" :data="recentData" />
     </div>
-  </div>
+  </Panel>
 </template>

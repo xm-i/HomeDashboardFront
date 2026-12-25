@@ -15,9 +15,9 @@ defineProps<{
 </script>
 
 <template>
-  <Panel class="space-y-3">
+  <Panel>
     <h2 class="text-sm font-medium text-muted-foreground">
-      <RouterLink :to="to" class="inline-flex items-center gap-1 hover:text-foreground">
+      <RouterLink :to="to" class="inline-flex items-center gap-1 transition-colors hover:text-foreground">
         {{ title }}
         <ChevronRight class="size-4" />
       </RouterLink>

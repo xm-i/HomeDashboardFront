@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import Highcharts from 'highcharts'
 import ChartBase from '@/components/common/ChartBase.vue'
+import { legendLabel } from '@/lib/highcharts'
 import type { Transaction } from '@/models/transaction.model'
 import type { Condition } from '@/models/condition.model'
 
@@ -65,18 +66,14 @@ const chartOptions = computed<Highcharts.Options>(() => {
     },
     tooltip: {
       formatter() {
-        return `${this.key}<br>${Highcharts.numberFormat(this.y ?? 0, 0, '', ',')}円<br>(${(this.percentage ?? 0).toFixed(3)}%`
+        return `${this.key}<br>${Highcharts.numberFormat(this.y ?? 0, 0, '', ',')}円<br>(${(this.percentage ?? 0).toFixed(3)}%)`
       },
     },
     legend: {
       labelFormatter() {
         const point = this as unknown as Highcharts.Point
-        return `${point.name}<br/><span style="font-size:0.6rem">(${Highcharts.numberFormat(point.y ?? 0, 0, '', ',')}円)</span>`
+        return legendLabel(point.name, point.y)
       },
-      enabled: true,
-      align: 'right',
-      layout: 'vertical',
-      verticalAlign: 'top',
     },
     series: [
       {
@@ -84,8 +81,10 @@ const chartOptions = computed<Highcharts.Options>(() => {
         name: 'サブカテゴリ',
         data: groups.map((x, index) => ({ name: x.middleCategory, legendIndex: index, y: x.sum })),
         size: '100%',
+        innerSize: '62%',
         showInLegend: true,
-        dataLabels: { enabled: true },
+        // 名前と金額は凡例に出す
+        dataLabels: { enabled: false },
       } as Highcharts.SeriesPieOptions,
     ],
   }

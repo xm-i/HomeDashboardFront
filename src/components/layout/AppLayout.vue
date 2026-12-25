@@ -45,7 +45,7 @@ watch(
 <template>
   <div class="flex h-dvh flex-col overflow-hidden bg-background text-foreground md:flex-row">
     <!-- スマホ幅の上部バー -->
-    <header class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 md:hidden">
+    <header class="flex h-12 shrink-0 items-center gap-2 px-2 md:hidden">
       <button
         ref="menuButton"
         type="button"
@@ -61,7 +61,7 @@ watch(
     </header>
 
     <!-- スマホ幅でメニューを開いている間の背景 -->
-    <div v-if="menuOpen" class="fixed inset-0 z-40 bg-black/50 md:hidden" @click="closeMenu" />
+    <div v-if="menuOpen" class="fixed inset-0 z-40 bg-black/60 md:hidden" @click="closeMenu" />
 
     <AppSidebar
       id="app-sidebar"
@@ -71,7 +71,7 @@ watch(
       @navigate="closeMenu"
     />
 
-    <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+    <main class="min-h-0 min-w-0 flex-1 overflow-y-auto px-3 pb-6 pt-1 md:py-6 md:pl-2 md:pr-7">
       <RouterView />
     </main>
   </div>

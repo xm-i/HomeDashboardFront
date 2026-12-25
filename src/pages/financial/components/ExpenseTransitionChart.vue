@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import Highcharts from 'highcharts'
 import dayjs from 'dayjs'
 import ChartBase from '@/components/common/ChartBase.vue'
-import { getHighChartsColor } from '@/lib/highcharts'
-import { getMfTransactionLargeCategoryId } from '../utils/util'
+import { legendLabel } from '@/lib/highcharts'
+import { getLargeCategoryColor } from '../utils/util'
 import { TransactionCondition } from '@/models/condition.model'
 import type { Transaction } from '@/models/transaction.model'
 
@@ -73,7 +73,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
       return {
         type: 'column',
         animation: { duration: 200 },
-        color: getHighChartsColor(getMfTransactionLargeCategoryId(largeCategory)),
+        color: getLargeCategoryColor(largeCategory),
         name: largeCategory,
         legendIndex: -index,
         data: months.map((month) => {
@@ -115,7 +115,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
           (s, v) => s + (v ?? 0),
           0,
         )
-        return `${this.name}<br/><span style="font-size:0.6rem">(${Highcharts.numberFormat(sum, 0, '', ',')}円)</span>`
+        return legendLabel(this.name ?? '', sum)
       },
     },
     plotOptions: {

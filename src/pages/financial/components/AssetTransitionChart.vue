@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import Highcharts from 'highcharts'
 import dayjs from 'dayjs'
 import ChartBase from '@/components/common/ChartBase.vue'
+import { chartTheme, getHighChartsColor, legendLabel } from '@/lib/highcharts'
 import RequestStatus from '@/components/common/RequestStatus.vue'
 import { useRequest } from '@/composables/useRequest'
 import { financialApi } from '@/services/financial'
@@ -89,11 +90,7 @@ const legendLabelFormatter: Highcharts.FormatterCallbackFunction<
   Highcharts.Point | Highcharts.Series
 > = function () {
   const values = (this as unknown as { yData: number[] }).yData
-  const lastValue = values[values.length - 1]
-  if (lastValue != null && lastValue !== 0) {
-    return `${this.name}<br/><span style="font-size:0.6rem">(${Highcharts.numberFormat(lastValue, 0, '', ',')}円)</span>`
-  }
-  return `${this.name}<br/><span style="font-size:0.6rem">( - )</span>`
+  return legendLabel(this.name, values[values.length - 1])
 }
 
 /** チャートオプション */
@@ -114,7 +111,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
       const bLast = b.items[b.items.length - 1].amount
       return Math.abs(aLast) - Math.abs(bLast)
     })
-    .map(({ institution, items }, index) => {
+    .map(({ institution, items }, index, all) => {
       const sumAmount = items.reduce((acc, x) => acc + x.amount, 0)
       // 日付ごとの合計を引く
       const byDate = groupBy(items, (x) => x.date)
@@ -126,6 +123,8 @@ const chartOptions = computed<Highcharts.Options>(() => {
         type: 'area',
         animation: { duration: 200 },
         name: institution,
+        // 金額の大きいものから順に、見分けやすい色を割り当てる
+        color: getHighChartsColor(all.length - 1 - index),
         pointInterval: oneDay,
         pointStart,
         stack: sumAmount > 0 ? 0 : 1,
@@ -144,17 +143,19 @@ const chartOptions = computed<Highcharts.Options>(() => {
       : { y: value, dataLabels: { enabled: true, align: 'right' as const } },
   )
 
+  // 系列は並び順で前回のものに重ねて更新される。計の色や重なり順が残らないように、計はいつも先頭に置く
   const series: Highcharts.SeriesOptionsType[] = [
-    ...institutionSeries,
     {
       type: 'line',
       name: '計',
+      color: chartTheme.ink,
       zIndex: 10000,
       pointInterval: oneDay,
       pointStart,
       legendIndex: -1000000,
       data: totalData,
     } as Highcharts.SeriesLineOptions,
+    ...institutionSeries,
   ]
 
   return {
@@ -171,7 +172,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
       series: {
         dataLabels: {
           shape: 'callout',
-          backgroundColor: '#0007',
+          backgroundColor: chartTheme.tooltip,
           formatter() {
             return `最終値:${Highcharts.numberFormat(this.y ?? 0, 0, '', ',')}円`
           },

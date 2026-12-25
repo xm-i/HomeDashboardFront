@@ -120,39 +120,39 @@ onMounted(getTargetList)
 
 <template>
   <div class="flex flex-col gap-4">
-    <h3 class="text-lg font-semibold">マジックパケットを送信する。</h3>
+    <h3 class="text-lg font-medium">マジックパケットを送信する。</h3>
 
     <div class="flex items-center gap-3">
       <Button @click="openModal">機器追加</Button>
       <span
         v-if="message"
         class="text-sm"
-        :class="message.type === 'success' ? 'text-green-500' : 'text-yellow-500'"
+        :class="message.type === 'success' ? 'text-positive' : 'text-warning'"
       >
         {{ message.text }}
       </span>
     </div>
 
     <RequestStatus :loading="loading" :error-message="errorMessage" @retry="getTargetList" />
-    <Panel class="overflow-x-auto">
-      <table class="w-full min-w-[520px] table-fixed border-collapse text-sm">
+    <Panel class="overflow-x-auto p-2 md:p-3">
+      <table class="data-table min-w-[520px] table-fixed">
         <thead>
-          <tr class="border-b border-border text-left text-muted-foreground">
-            <th class="w-28 p-2">選択</th>
-            <th class="p-2">機器名</th>
-            <th class="p-2">MACアドレス</th>
-            <th class="w-28 p-2">削除</th>
+          <tr>
+            <th class="w-28">選択</th>
+            <th>機器名</th>
+            <th>MACアドレス</th>
+            <th class="w-28">削除</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in targetList" :key="item.macAddress" class="border-b border-border">
-            <td class="p-2">
-              <Button size="sm" @click="targetMacAddress = item.macAddress">選択</Button>
+          <tr v-for="item in targetList" :key="item.macAddress">
+            <td>
+              <Button variant="secondary" size="sm" @click="targetMacAddress = item.macAddress">選択</Button>
             </td>
-            <td class="truncate p-2">{{ item.deviceName }}</td>
-            <td class="p-2">{{ item.macAddress }}</td>
-            <td class="p-2">
-              <Button variant="outline" size="sm" @click="deleteTarget(item)">削除</Button>
+            <td class="truncate">{{ item.deviceName }}</td>
+            <td>{{ item.macAddress }}</td>
+            <td>
+              <Button variant="secondary" size="sm" @click="deleteTarget(item)">削除</Button>
             </td>
           </tr>
           <tr v-if="targetList.length === 0 && !loading && !errorMessage">
@@ -168,7 +168,7 @@ onMounted(getTargetList)
         v-model="targetMacAddress"
         type="text"
         placeholder="00:00:00:00:00:00"
-        class="h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+        class="h-10 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
       />
       <Button size="lg" @click="sendMagicPacket">送信</Button>
     </div>
@@ -176,10 +176,10 @@ onMounted(getTargetList)
     <!-- 機器追加モーダル -->
     <div
       v-if="modalVisible"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       @click.self="cancelAddTarget"
     >
-      <div class="w-full max-w-md rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg">
+      <div class="w-full max-w-md rounded-xl bg-card p-6 text-card-foreground shadow-2xl">
         <h3 class="mb-4 text-lg font-semibold">機器追加</h3>
         <form class="flex flex-col gap-4" @submit.prevent="addTarget">
           <div class="flex flex-col gap-1.5">
@@ -188,7 +188,7 @@ onMounted(getTargetList)
               id="wol-device"
               v-model="form.deviceName"
               type="text"
-              class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              class="h-9 rounded-md bg-input px-3 text-sm text-foreground"
             />
           </div>
           <div class="flex flex-col gap-1.5">
@@ -198,11 +198,11 @@ onMounted(getTargetList)
               v-model="form.macAddress"
               type="text"
               placeholder="00:00:00:00:00:00"
-              class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              class="h-9 rounded-md bg-input px-3 text-sm text-foreground"
             />
           </div>
           <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" @click="cancelAddTarget">キャンセル</Button>
+            <Button type="button" variant="secondary" @click="cancelAddTarget">キャンセル</Button>
             <Button type="submit" :disabled="!formValid">追加</Button>
           </div>
         </form>

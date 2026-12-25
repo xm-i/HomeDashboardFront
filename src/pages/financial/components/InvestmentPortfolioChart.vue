@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import Highcharts from 'highcharts'
 import ChartBase from '@/components/common/ChartBase.vue'
+import { chartTheme } from '@/lib/highcharts'
 import type { InvestmentProduct } from '@/models/investment-product.model'
 import type { InvestmentCurrencyUnit } from '@/models/investment-currency-unit.model'
 
@@ -48,10 +49,13 @@ function tooltipFormatter(this: Highcharts.TooltipFormatterContextObject): strin
   return `${this.key}<br>${Highcharts.numberFormat(value, 0, '', ',')}円<br>(${Highcharts.numberFormat((value / sunburstParentValue(point)) * 100, 2, '.', ',')}%)`
 }
 
-/** データラベルのフォーマッタ */
+/** データラベルのフォーマッタ。中心（いま表示している分類）は金額、それ以外は割合を出す */
 function dataLabelFormatter(this: Highcharts.PointLabelObject): string {
   const point = this.point as Highcharts.Point
-  const value = (point as unknown as { value: number }).value
+  const { id, value } = point as unknown as { id: string; value: number }
+  if (id === ((point.series as unknown as { rootNode: string }).rootNode || 'root')) {
+    return `${this.key}<br>${Highcharts.numberFormat(value, 0, '', ',')}円`
+  }
   return `${this.key}<br>${Highcharts.numberFormat((value / sunburstParentValue(point)) * 100, 2, '.', ',')}%`
 }
 
@@ -85,10 +89,10 @@ const chartOptions = computed<Highcharts.Options>(() => {
     value: x.value,
   }))
 
-  const data = [{ id: 'root', parent: '', name: 'ALL', value: total }, ...categoryNodes, ...productNodes]
+  const data = [{ id: 'root', parent: '', name: '合計', value: total }, ...categoryNodes, ...productNodes]
 
   return {
-    title: { text: undefined },
+    title: { text: '保有割合' },
     plotOptions: { pie: { shadow: false, center: ['50%', '50%'] } },
     tooltip: {
       formatter: tooltipFormatter,
@@ -108,10 +112,14 @@ const chartOptions = computed<Highcharts.Options>(() => {
           {
             level: 1,
             levelIsConstant: false,
-            dataLabels: { filter: { property: 'outerArcLength' } },
+            color: chartTheme.surface,
+            dataLabels: {
+              filter: { property: 'outerArcLength' },
+              style: { fontSize: '16px' },
+            },
           },
           { level: 2, colorByPoint: true },
-          { level: 3, colorVariation: { key: 'brightness', to: 0.3 } },
+          { level: 3, colorVariation: { key: 'brightness', to: -0.35 } },
         ],
       } as unknown as Highcharts.SeriesSunburstOptions,
     ],

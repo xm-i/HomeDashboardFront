@@ -3,7 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import Highcharts from 'highcharts'
 import dayjs from 'dayjs'
 import ChartBase from '@/components/common/ChartBase.vue'
+import { chartTheme, getHighChartsColor, legendLabel } from '@/lib/highcharts'
 import RequestStatus from '@/components/common/RequestStatus.vue'
+import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import { useRequest } from '@/composables/useRequest'
 import { financialApi } from '@/services/financial'
 import type { InvestmentAsset } from '@/models/investment-asset.model'
@@ -92,7 +94,7 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
       return { product: x, order }
     })
     .sort((a, b) => a.order - b.order)
-    .map(({ product }, index) => {
+    .map(({ product }, index, all) => {
       // 日単位以外は個別系列を空にする（Angular 仕様）
       if (selectedUnitIndex.value !== 0) {
         return { data: [] } as unknown as Highcharts.SeriesAreaOptions
@@ -114,6 +116,8 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
       return {
         type: 'area',
         name: product.name,
+        // 金額の大きいものから順に、見分けやすい色を割り当てる
+        color: getHighChartsColor(all.length - 1 - index),
         pointInterval: 1,
         pointIntervalUnit: unitValue,
         pointStart: dayjs(firstValid).add(9, 'hour').valueOf(),
@@ -140,11 +144,12 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
         : { y: value, dataLabels: { enabled: true, align: 'right' as const } },
     )
 
+  // 系列は並び順で前回のものに重ねて更新される。計の色や重なり順が残らないように、計はいつも先頭に置く
   return [
-    ...productSeries,
     {
       type: 'line',
       name: '計',
+      color: chartTheme.ink,
       zIndex: 10000,
       pointInterval: 1,
       pointIntervalUnit: unitValue,
@@ -152,6 +157,7 @@ function buildSeries(): Highcharts.SeriesOptionsType[] {
       legendIndex: -1000000,
       data: totalData,
     } as Highcharts.SeriesLineOptions,
+    ...productSeries,
   ]
 }
 
@@ -177,11 +183,7 @@ const legendLabelFormatter: Highcharts.FormatterCallbackFunction<
   Highcharts.Point | Highcharts.Series
 > = function () {
   const values = (this as unknown as { yData: number[] }).yData
-  const lastValue = values[values.length - 1]
-  if (lastValue != null && lastValue !== 0) {
-    return `${this.name}<br/><span style="font-size:0.6rem">(${Highcharts.numberFormat(lastValue, 0, '', ',')}円)</span>`
-  }
-  return `${this.name}<br/><span style="font-size:0.6rem">( - )</span>`
+  return legendLabel(this.name, values[values.length - 1])
 }
 
 /** チャートオプション（assets と選択インデックスに依存） */
@@ -199,7 +201,7 @@ const chartOptions = computed<Highcharts.Options>(() => ({
     series: {
       dataLabels: {
         shape: 'callout',
-        backgroundColor: '#0007',
+        backgroundColor: chartTheme.tooltip,
         x: -40,
         y: -40,
         formatter() {
@@ -215,39 +217,17 @@ const chartOptions = computed<Highcharts.Options>(() => ({
 
 <template>
   <div class="flex h-full flex-col">
-    <div class="mb-2 flex flex-wrap gap-3">
-      <div class="inline-flex overflow-hidden rounded-md border border-border">
-        <button
-          v-for="(t, index) in chartTypes"
-          :key="t.value"
-          type="button"
-          class="px-3 py-1 text-sm"
-          :class="
-            selectedTypeIndex === index
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-background text-foreground'
-          "
-          @click="selectedTypeIndex = index"
-        >
-          {{ t.label }}
-        </button>
-      </div>
-      <div class="inline-flex overflow-hidden rounded-md border border-border">
-        <button
-          v-for="(u, index) in chartUnits"
-          :key="u.value"
-          type="button"
-          class="px-3 py-1 text-sm"
-          :class="
-            selectedUnitIndex === index
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-background text-foreground'
-          "
-          @click="selectedUnitIndex = index"
-        >
-          {{ u.label }}
-        </button>
-      </div>
+    <div class="mb-4 flex flex-wrap gap-3">
+      <SegmentedControl
+        v-model="selectedTypeIndex"
+        aria-label="金額の種別"
+        :options="chartTypes.map((x, index) => ({ value: index, label: x.label }))"
+      />
+      <SegmentedControl
+        v-model="selectedUnitIndex"
+        aria-label="日付の単位"
+        :options="chartUnits.map((x, index) => ({ value: index, label: x.label }))"
+      />
     </div>
     <RequestStatus :loading="loading" :error-message="errorMessage" class="mb-2" @retry="reload" />
     <div class="min-h-0 flex-1">

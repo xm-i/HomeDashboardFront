@@ -98,6 +98,17 @@ function isActivePath(to: string): boolean {
   return route.path === to || route.path.startsWith(`${to}/`)
 }
 
+/**
+ * サブメニュー内のリンクが表示中のページのものか。
+ * 「/electric-power」と「/electric-power/past」のように前方一致するリンクが並ぶときは、いちばん長く一致する方だけにする。
+ */
+function isActiveChild(group: MenuGroup, to: string): boolean {
+  return (
+    isActivePath(to) &&
+    !group.children.some((child) => child.to.length > to.length && isActivePath(child.to))
+  )
+}
+
 /** サブメニューが現在のルートにマッチしているか */
 function isGroupActive(group: MenuGroup): boolean {
   return group.children.some((child) => isActivePath(child.to))
@@ -140,24 +151,24 @@ const showLabels = computed(() => props.overlay || !collapsed.value)
 
 <template>
   <aside
-    class="h-full flex-col border-r border-border bg-sidebar text-sidebar-foreground transition-[width] duration-200"
-    :class="showLabels ? 'w-52' : 'w-16'"
+    class="h-full flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200"
+    :class="showLabels ? 'w-56' : 'w-[72px]'"
   >
     <!-- ロゴ領域 -->
-    <div class="flex h-14 shrink-0 items-center gap-2 px-4">
-      <Home class="size-5 shrink-0 text-primary" />
+    <div class="flex h-16 shrink-0 items-center gap-3 px-6 text-sidebar-accent-foreground">
+      <Home class="size-5 shrink-0" />
       <span v-if="showLabels" class="truncate font-semibold">Home Dashboard</span>
     </div>
 
     <!-- メニュー -->
-    <nav class="flex-1 overflow-y-auto px-2 py-2">
+    <nav class="flex-1 overflow-y-auto px-3 pb-2">
       <ul class="flex flex-col gap-1">
         <li v-for="item in menu" :key="item.label">
           <!-- 単独リンク -->
           <RouterLink
             v-if="item.type === 'link'"
             :to="item.to"
-            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            class="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             :class="
               isActivePath(item.to)
                 ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
@@ -174,7 +185,7 @@ const showLabels = computed(() => props.overlay || !collapsed.value)
           <template v-else>
             <button
               type="button"
-              class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              class="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               :class="
                 isGroupActive(item)
                   ? 'font-medium text-sidebar-accent-foreground'
@@ -194,16 +205,16 @@ const showLabels = computed(() => props.overlay || !collapsed.value)
 
             <ul
               v-show="showLabels && openGroups.has(item.label)"
-              class="mt-1 flex flex-col gap-1 pl-4"
+              class="mt-1 flex flex-col gap-0.5"
             >
               <li v-for="child in item.children" :key="child.to">
                 <RouterLink
                   :to="child.to"
-                  class="block rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  class="block whitespace-nowrap rounded-md py-2 pl-10 pr-1 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   :class="
-                    isActivePath(child.to)
+                    isActiveChild(item, child.to)
                       ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-                      : 'text-muted-foreground'
+                      : ''
                   "
                   @click="emit('navigate')"
                 >
@@ -217,7 +228,7 @@ const showLabels = computed(() => props.overlay || !collapsed.value)
     </nav>
 
     <!-- 折りたたみトグル（スマホ幅では重ねて開くため不要） -->
-    <div class="hidden shrink-0 border-t border-border p-2 md:block">
+    <div class="hidden shrink-0 p-3 md:block">
       <button
         type="button"
         class="flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useLocalStorage } from '@vueuse/core'
 import DateRangeSelector from '@/components/common/DateRangeSelector.vue'
+import Panel from '@/components/common/Panel.vue'
 import RequestStatus from '@/components/common/RequestStatus.vue'
 import ElectricPowerChart from './components/ElectricPowerChart.vue'
 import { useRequest } from '@/composables/useRequest'
@@ -97,8 +98,10 @@ watch(
       この期間のデータがありません
     </div>
 
-    <div class="h-[520px]">
-      <ElectricPowerChart :data="chartData" />
-    </div>
+    <Panel>
+      <div class="h-[520px]">
+        <ElectricPowerChart :data="chartData" />
+      </div>
+    </Panel>
   </div>
 </template>

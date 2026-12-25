@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useLocalStorage } from '@vueuse/core'
 import DateRangeSelector from '@/components/common/DateRangeSelector.vue'
+import Panel from '@/components/common/Panel.vue'
 import RequestStatus from '@/components/common/RequestStatus.vue'
 import IncomeTransitionChart from './components/IncomeTransitionChart.vue'
 import IncomeRatioChart from './components/IncomeRatioChart.vue'
@@ -67,19 +68,23 @@ watch(selectedDateRange, () => void reload(), { deep: true, immediate: true })
     <DateRangeSelector v-model:date-range="selectedDateRange" />
     <RequestStatus :loading="loading" :error-message="errorMessage" @retry="reload" />
 
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <div class="h-[480px]">
-        <IncomeTransitionChart
-          :transactions="transactions"
-          @filter-condition-change="filterCondition = $event"
-        />
-      </div>
-      <div class="h-[480px]">
-        <IncomeRatioChart
-          :transactions="transactions"
-          @filter-condition-change="filterCondition = $event"
-        />
-      </div>
+    <div class="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <Panel>
+        <div class="h-[460px]">
+          <IncomeTransitionChart
+            :transactions="transactions"
+            @filter-condition-change="filterCondition = $event"
+          />
+        </div>
+      </Panel>
+      <Panel>
+        <div class="h-[460px]">
+          <IncomeRatioChart
+            :transactions="transactions"
+            @filter-condition-change="filterCondition = $event"
+          />
+        </div>
+      </Panel>
     </div>
 
     <IncomeRawDataViewer :transactions="transactions" :filter-condition="filterCondition" />
