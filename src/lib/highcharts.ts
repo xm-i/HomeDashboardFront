@@ -58,11 +58,17 @@ export function getHighChartsColor(num: number): string {
 
 /**
  * 凡例の 1 項目分の表示。名前の後ろに金額を控えめに添える。
- * 金額が無いか 0 のときは「-」にする。
+ * 金額が無いか 0 のときは「-」にする。スマホ幅などで 1 行に入らないときは、金額を次の行に送る。
  */
-export function legendLabel(name: string, amount: number | null | undefined): string {
+export function legendLabel(
+  item: Highcharts.Point | Highcharts.Series,
+  amount: number | null | undefined,
+): string {
   const text = amount ? `${Highcharts.numberFormat(amount, 0, '', ',')}円` : '-'
-  return `${name}\u2002<span style="color:${chartTheme.muted};font-size:12px">${text}</span>`
+  const chart = 'series' in item ? item.series.chart : item.chart
+  // 名前は全角 13px、金額は半角 7px として見積もる。60px は記号と余白の分
+  const fits = item.name.length * 13 + text.length * 7 + 60 <= chart.chartWidth
+  return `${item.name}${fits ? '\u2002' : '<br/>'}<span style="color:${chartTheme.muted};font-size:12px">${text}</span>`
 }
 
 /** 軸の共通の見た目 */
@@ -165,7 +171,7 @@ export const defaultHighchartsOptions: Highcharts.Options = {
     area: {
       stacking: 'normal',
       lineWidth: 1,
-      fillOpacity: 0.6,
+      fillOpacity: 0.9,
     },
     column: {
       // カードと同じ色の縁で、積み上げの境目にすき間を見せる
@@ -189,6 +195,9 @@ export const defaultHighchartsOptions: Highcharts.Options = {
     // 項目を詰めて並べ、凡例の行数を減らしてグラフを広く取る
     alignColumns: false,
     itemDistance: 16,
+    // 項目が多いときは凡例の中でページを分け、グラフがつぶれないようにする
+    // 高さは 8 行分（1 行 20px と、上下の余白・ページ送りの 28px）
+    maxHeight: 188,
     itemStyle: {
       color: chartTheme.ink,
       fontSize: '13px',

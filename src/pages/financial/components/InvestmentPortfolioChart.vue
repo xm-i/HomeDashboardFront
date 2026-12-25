@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Highcharts from 'highcharts'
 import ChartBase from '@/components/common/ChartBase.vue'
 import { chartTheme } from '@/lib/highcharts'
+import type { InvestmentColors } from '../utils/util'
 import type { InvestmentProduct } from '@/models/investment-product.model'
 import type { InvestmentCurrencyUnit } from '@/models/investment-currency-unit.model'
 
@@ -15,6 +16,8 @@ const props = defineProps<{
   investmentProductList: InvestmentProduct[]
   /** 通貨単位一覧 */
   investmentCurrencyUnitList: InvestmentCurrencyUnit[]
+  /** 分類と商品の色 */
+  colors: InvestmentColors
 }>()
 
 /** 配列をキー単位の Map にグルーピングする（出現順を保持） */
@@ -68,6 +71,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
     .map((x) => {
       const currency = currencyList.find((icu) => icu.id === x.currencyUnitId)
       return {
+        id: x.investmentProductId,
         category: x.category,
         name: x.name,
         value: x.amount * x.latestRate * (currency?.latestRate ?? 0),
@@ -80,12 +84,14 @@ const chartOptions = computed<Highcharts.Options>(() => {
     id: category,
     parent: 'root',
     name: category,
+    color: props.colors.categories.get(category),
     value: items.reduce((s, x) => s + x.value, 0),
   }))
   const productNodes = temp.map((x) => ({
     id: x.name,
     parent: x.category,
     name: x.name,
+    color: props.colors.products.get(x.id),
     value: x.value,
   }))
 
@@ -118,8 +124,6 @@ const chartOptions = computed<Highcharts.Options>(() => {
               style: { fontSize: '16px' },
             },
           },
-          { level: 2, colorByPoint: true },
-          { level: 3, colorVariation: { key: 'brightness', to: -0.35 } },
         ],
       } as unknown as Highcharts.SeriesSunburstOptions,
     ],

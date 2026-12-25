@@ -113,7 +113,7 @@ watch(selectedDateRange, () => void reload(), { deep: true, immediate: true })
 
     <div class="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <Panel>
-        <div class="h-[480px]">
+        <div class="h-[480px] xl:h-[600px]">
           <ExpenseTransitionChart
             :transactions="transactions"
             v-model:filter-condition="filterCondition"
@@ -121,7 +121,7 @@ watch(selectedDateRange, () => void reload(), { deep: true, immediate: true })
         </div>
       </Panel>
       <Panel>
-        <div class="h-[480px]">
+        <div class="h-[480px] xl:h-[600px]">
           <ExpenseRatioChart :transactions="transactions" v-model:filter-condition="filterCondition" />
         </div>
       </Panel>

@@ -72,7 +72,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
     legend: {
       labelFormatter() {
         const point = this as unknown as Highcharts.Point
-        return legendLabel(point.name, point.y)
+        return legendLabel(point, point.y)
       },
     },
     series: [
