@@ -33,7 +33,6 @@ const categories: LinkCategory[] = [
       { title: 'ホームダッシュボード', url: 'https://dashboard.home.internal/', icon: 'home-dashboard.svg' },
       { title: 'Jenkins', url: 'https://jenkins.home.internal/', icon: 'jenkins.svg' },
       { title: 'Grafana', url: 'https://monitor.home.internal/', icon: 'grafana.svg' },
-      { title: 'EPGStation', url: 'https://recorder.home.internal/', icon: 'epgstation.png' },
       { title: 'Rundeck', url: 'https://rundeck.home.internal/', icon: 'rundeck.svg' },
       { title: 'Pinpon', url: 'https://pinpon.home.internal/', icon: 'pinpon.svg' },
       { title: 'SonarQube', url: 'https://sonarqube.home.internal/', icon: 'sonarqube.svg' },
@@ -46,7 +45,6 @@ const categories: LinkCategory[] = [
       { title: 'DHCP リース一覧', url: 'http://dns-server.internal/', icon: 'dhcp.svg' },
       { title: 'Prometheus', url: 'http://watch-server.internal:9090/', icon: 'prometheus.svg' },
       { title: 'Alertmanager', url: 'http://watch-server.internal:9093/', icon: 'alertmanager.svg' },
-      { title: 'Mirakurun', url: 'http://recorder.internal:40772/', icon: 'mirakurun.svg' },
       { title: 'Proxmox VE', url: 'https://pve.home.internal/', icon: 'proxmox.svg' },
       {
         title: 'Proxmox Backup Server',
