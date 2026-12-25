@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Highcharts from 'highcharts'
 import dayjs from 'dayjs'
 import ChartBase from '@/components/common/ChartBase.vue'
+import { legendLabel } from '@/lib/highcharts'
 import type { Transaction } from '@/models/transaction.model'
 import type { Condition } from '@/models/condition.model'
 
@@ -93,7 +94,7 @@ const chartOptions = computed<Highcharts.Options>(() => {
           (s, v) => s + (v ?? 0),
           0,
         )
-        return `${this.name}<br/><span style="font-size:0.6rem">(${Highcharts.numberFormat(sum, 0, '', ',')}円)</span>`
+        return legendLabel(this.name ?? '', sum)
       },
     },
     plotOptions: {

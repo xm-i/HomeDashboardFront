@@ -68,8 +68,8 @@ const categories: LinkCategory[] = [
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-4 md:p-6">
-    <h2 class="text-xl font-semibold">リンク</h2>
+  <div class="flex flex-col gap-6">
+    <h2 class="text-lg font-medium">リンク</h2>
 
     <section v-for="category in categories" :key="category.title" class="flex flex-col gap-3">
       <h3 class="text-sm font-medium text-muted-foreground">{{ category.title }}</h3>
@@ -81,9 +81,9 @@ const categories: LinkCategory[] = [
           :href="item.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="group flex items-center gap-3.5 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm transition-colors hover:border-ring/50 hover:bg-accent/40"
+          class="group flex items-center gap-3.5 rounded-xl bg-card p-4 text-card-foreground transition-colors hover:bg-accent"
         >
-          <div class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40 p-1.5">
+          <div class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted p-1.5">
             <img
               :src="`${baseUrl}icons/${item.icon}`"
               :alt="item.title"
@@ -93,7 +93,7 @@ const categories: LinkCategory[] = [
           </div>
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="truncate text-sm font-semibold text-foreground">{{ item.title }}</span>
+              <span class="truncate text-sm font-medium text-foreground">{{ item.title }}</span>
               <ExternalLink
                 class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
               />

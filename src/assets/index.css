@@ -23,7 +23,12 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
+
+    /* 増えた・減った・注意を示す文字色 */
+    --positive: 157.6 78.1% 26.9%;
+    --negative: 1.4 58.4% 44.3%;
+    --warning: 39.1 100% 27.1%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -35,35 +40,46 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
+  /*
+   * 既定のダークテーマ。
+   * 枠線を使わず、背景・カード・部品の順に少しずつ明るくして区切りを見せる。
+   * グラフの色は src/lib/highcharts.ts の chartTheme に同じ色を持つので、変えるときは両方を直す。
+   */
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    color-scheme: dark;
 
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --background: 220 7% 8.4%;
+    --foreground: 60 6.2% 93.7%;
+    --card: 216 7.7% 12.7%;
+    --card-foreground: 60 6.2% 93.7%;
+    --popover: 216 7.7% 12.7%;
+    --popover-foreground: 60 6.2% 93.7%;
+    --primary: 207.4 69.5% 70.4%;
+    --primary-foreground: 208 48.4% 12.2%;
+    --secondary: 214.3 7.2% 19%;
+    --secondary-foreground: 60 6.2% 93.7%;
+    --muted: 214.3 8.4% 16.3%;
+    --muted-foreground: 204 2.8% 64.9%;
+    --accent: 214.3 7.2% 19%;
+    --accent-foreground: 60 6.2% 93.7%;
+    --destructive: 2.5 48.4% 47.8%;
+    --destructive-foreground: 4 65.2% 95.5%;
+    --border: 214.3 7.2% 19%;
+    --input: 214.3 7.5% 18.2%;
+    --ring: 207.4 69.5% 70.4%;
+
+    --positive: 152.5 48% 60.8%;
+    --negative: 0 76.9% 74.5%;
+    --warning: 42.5 74.8% 59.6%;
+
+    --sidebar-background: 220 7% 8.4%;
+    --sidebar-foreground: 204 2.8% 64.9%;
+    --sidebar-primary: 207.4 69.5% 70.4%;
+    --sidebar-primary-foreground: 208 48.4% 12.2%;
+    --sidebar-accent: 214.3 8.4% 16.3%;
+    --sidebar-accent-foreground: 60 6.2% 93.7%;
+    --sidebar-border: 214.3 7.2% 19%;
+    --sidebar-ring: 207.4 69.5% 70.4%;
   }
 }
 
@@ -73,8 +89,32 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family:
+      system-ui,
+      -apple-system,
+      'Hiragino Sans',
+      'Noto Sans JP',
+      'Yu Gothic UI',
+      Meiryo,
+      sans-serif;
     font-feature-settings:
       'rlig' 1,
       'calt' 1;
+  }
+}
+
+@layer components {
+  /*
+   * 一覧表。カードの中に置く前提で、見出しは控えめに、行は細い線で区切る。
+   * :where() は、セルに付けた text-right や pl-8 などのクラスを優先させるため。
+   */
+  .data-table {
+    @apply w-full border-collapse text-sm;
+  }
+  .data-table :where(th) {
+    @apply px-3 py-2.5 text-left align-bottom text-[13px] font-normal text-muted-foreground;
+  }
+  .data-table :where(td) {
+    @apply border-t border-border px-3 py-2.5;
   }
 }

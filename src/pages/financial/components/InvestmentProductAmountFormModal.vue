@@ -135,10 +135,10 @@ async function save(): Promise<void> {
 
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     @click.self="emit('close')"
   >
-    <div class="max-h-[90vh] w-full max-w-lg overflow-auto rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg">
+    <div class="max-h-[90vh] w-full max-w-lg overflow-auto rounded-xl bg-card p-6 text-card-foreground shadow-2xl">
       <h3 class="mb-2 text-lg font-semibold">{{ amount ? '取得量の修正' : '取得量の登録' }}</h3>
       <div class="mb-3 text-sm text-muted-foreground">{{ product.name }}</div>
       <form class="flex flex-col gap-3" @submit.prevent="save">
@@ -147,7 +147,7 @@ async function save(): Promise<void> {
           <select
             :id="`${id}-account`"
             v-model="form.tradingAccountId"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           >
             <option :value="null" disabled>選択してください</option>
             <option
@@ -165,7 +165,7 @@ async function save(): Promise<void> {
             :id="`${id}-category`"
             v-model="form.tradingAccountCategoryId"
             :disabled="!selectedTradingAccount"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground disabled:opacity-50"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground disabled:opacity-50"
           >
             <option :value="null" disabled>選択してください</option>
             <option
@@ -183,7 +183,7 @@ async function save(): Promise<void> {
             :id="`${id}-date`"
             v-model="form.date"
             type="date"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           />
         </div>
         <div class="flex items-center gap-3">
@@ -193,7 +193,7 @@ async function save(): Promise<void> {
             v-model="form.amount"
             type="text"
             placeholder="100"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           />
         </div>
         <div class="flex items-center gap-3">
@@ -203,15 +203,15 @@ async function save(): Promise<void> {
             v-model="form.price"
             type="text"
             placeholder="16.516"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           />
         </div>
         <div class="text-sm text-muted-foreground">
           金額 : {{ ((amountValue ?? 0) * (priceValue ?? 0)).toLocaleString() }}
         </div>
-        <p v-if="errorMessage" role="alert" class="text-sm text-red-400">{{ errorMessage }}</p>
+        <p v-if="errorMessage" role="alert" class="text-sm text-negative">{{ errorMessage }}</p>
         <div class="flex justify-end gap-2">
-          <Button type="button" variant="outline" @click="emit('close')">キャンセル</Button>
+          <Button type="button" variant="secondary" @click="emit('close')">キャンセル</Button>
           <Button type="submit" :disabled="input === null || saving">
             {{ amount ? '保存' : '登録' }}
           </Button>

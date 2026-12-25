@@ -30,6 +30,9 @@ export default {
                     DEFAULT: 'hsl(var(--destructive))',
                     foreground: 'hsl(var(--destructive-foreground))',
                 },
+                positive: 'hsl(var(--positive))',
+                negative: 'hsl(var(--negative))',
+                warning: 'hsl(var(--warning))',
                 muted: {
                     DEFAULT: 'hsl(var(--muted))',
                     foreground: 'hsl(var(--muted-foreground))',
@@ -58,7 +61,7 @@ export default {
                 },
             },
             borderRadius: {
-                xl: 'calc(var(--radius) + 4px)',
+                xl: 'calc(var(--radius) + 6px)',
                 lg: 'var(--radius)',
                 md: 'calc(var(--radius) - 2px)',
                 sm: 'calc(var(--radius) - 4px)',

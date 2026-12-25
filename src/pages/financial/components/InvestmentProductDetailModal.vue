@@ -171,26 +171,26 @@ onMounted(reload)
 
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     @click.self="emit('close')"
   >
     <div
       role="dialog"
       aria-modal="true"
       :aria-label="product.name"
-      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg"
+      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-card p-6 text-card-foreground shadow-2xl"
     >
       <div class="mb-4 flex items-center justify-between gap-3">
         <h3 class="text-lg font-semibold">{{ detail?.name ?? product.name }}</h3>
-        <Button variant="outline" size="sm" @click="emit('close')">閉じる</Button>
+        <Button variant="secondary" size="sm" @click="emit('close')">閉じる</Button>
       </div>
       <template v-if="detail">
         <div class="mb-3 flex flex-wrap gap-2">
           <Button size="sm" @click="openAmountForm(null)">取得量登録</Button>
-          <Button variant="outline" size="sm" @click="productFormVisible = true">商品を編集</Button>
+          <Button variant="secondary" size="sm" @click="productFormVisible = true">商品を編集</Button>
           <Button
             v-if="detail.investmentProductAmountList.length === 0"
-            variant="outline"
+            variant="secondary"
             size="sm"
             @click="confirmDelete('product')"
           >
@@ -198,30 +198,29 @@ onMounted(reload)
           </Button>
         </div>
         <div v-if="message" role="status" class="mb-3 text-sm">
-          <span class="text-green-500">{{ message }}</span>
+          <span class="text-positive">{{ message }}</span>
           <span class="ml-2 text-xs text-muted-foreground"
             >資産推移と資産の合計には、次のデータ更新のあとに反映されます。</span
           >
         </div>
-        <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
-          <table class="w-full min-w-[680px] text-sm">
-            <thead class="bg-muted text-muted-foreground">
+        <div class="min-h-0 flex-1 overflow-auto">
+          <table class="data-table min-w-[680px]">
+            <thead>
               <tr>
-                <th class="w-[130px] px-2 py-1 text-left">証券口座</th>
-                <th class="w-[110px] px-2 py-1 text-left">日付</th>
-                <th class="w-[120px] px-2 py-1 text-left">取得単価</th>
-                <th class="w-[100px] px-2 py-1 text-left">取得量</th>
-                <th class="w-[120px] px-2 py-1 text-left">取得額</th>
-                <th class="w-[140px] px-2 py-1 text-left">操作</th>
+                <th class="w-[130px]">証券口座</th>
+                <th class="w-[110px]">日付</th>
+                <th class="w-[120px]">取得単価</th>
+                <th class="w-[100px]">取得量</th>
+                <th class="w-[120px]">取得額</th>
+                <th class="w-[140px]">操作</th>
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="item in detail.investmentProductAmountList"
                 :key="item.investmentProductAmountId"
-                class="border-t border-border text-foreground"
               >
-                <td class="px-2 py-1">
+                <td>
                   <img
                     :src="item.tradingAccountLogo"
                     :alt="item.tradingAccountName"
@@ -229,8 +228,8 @@ onMounted(reload)
                     class="max-h-[30px] max-w-[100px]"
                   />
                 </td>
-                <td class="px-2 py-1">{{ dayjs(item.date).format('YYYY-MM-DD') }}</td>
-                <td class="px-2 py-1">
+                <td>{{ dayjs(item.date).format('YYYY-MM-DD') }}</td>
+                <td>
                   <ValueDisplay
                     :value="item.price"
                     type="static-price"
@@ -238,17 +237,17 @@ onMounted(reload)
                     :adjust-number-of-decimal-point="2"
                   />
                 </td>
-                <td class="px-2 py-1">{{ item.amount.toLocaleString() }}</td>
-                <td class="px-2 py-1">
+                <td>{{ item.amount.toLocaleString() }}</td>
+                <td>
                   <ValueDisplay
                     :value="item.price * item.amount"
                     type="static-price"
                     :investment-currency-unit="currencyUnit"
                   />
                 </td>
-                <td class="space-x-2 whitespace-nowrap px-2 py-1">
-                  <Button variant="outline" size="sm" @click="openAmountForm(item)">修正</Button>
-                  <Button variant="outline" size="sm" @click="confirmDelete({ amount: item })">
+                <td class="space-x-2 whitespace-nowrap">
+                  <Button variant="secondary" size="sm" @click="openAmountForm(item)">修正</Button>
+                  <Button variant="secondary" size="sm" @click="confirmDelete({ amount: item })">
                     削除
                   </Button>
                 </td>

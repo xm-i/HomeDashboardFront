@@ -28,20 +28,20 @@ const emit = defineEmits<{
 
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     @click.self="emit('cancel')"
   >
     <div
       role="alertdialog"
       aria-modal="true"
       :aria-label="title"
-      class="w-full max-w-md space-y-4 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg"
+      class="w-full max-w-md space-y-4 rounded-xl bg-card p-6 text-card-foreground shadow-2xl"
     >
       <h3 class="text-lg font-semibold">{{ title }}</h3>
       <p class="text-sm text-muted-foreground">{{ message }}</p>
-      <p v-if="errorMessage" role="alert" class="text-sm text-red-400">{{ errorMessage }}</p>
+      <p v-if="errorMessage" role="alert" class="text-sm text-negative">{{ errorMessage }}</p>
       <div class="flex justify-end gap-2">
-        <Button type="button" variant="outline" @click="emit('cancel')">キャンセル</Button>
+        <Button type="button" variant="secondary" @click="emit('cancel')">キャンセル</Button>
         <Button type="button" variant="destructive" :disabled="busy" @click="emit('confirm')">
           {{ confirmLabel }}
         </Button>

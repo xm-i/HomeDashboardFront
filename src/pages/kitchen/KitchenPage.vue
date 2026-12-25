@@ -109,38 +109,38 @@ onMounted(getRecipeList)
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex flex-col gap-4">
     <div class="flex items-center gap-3">
       <Button @click="openModal">レシピ追加</Button>
       <span
         v-if="message"
         class="text-sm"
-        :class="message.type === 'success' ? 'text-green-500' : 'text-yellow-500'"
+        :class="message.type === 'success' ? 'text-positive' : 'text-warning'"
       >
         {{ message.text }}
       </span>
     </div>
 
     <RequestStatus :loading="loading" :error-message="errorMessage" @retry="getRecipeList" />
-    <Panel class="overflow-x-auto">
-      <table class="w-full min-w-[480px] table-fixed border-collapse text-sm">
+    <Panel class="overflow-x-auto p-2 md:p-3">
+      <table class="data-table min-w-[480px] table-fixed">
         <thead>
-          <tr class="border-b border-border text-left text-muted-foreground">
-            <th class="w-36 p-2">イメージ</th>
-            <th class="p-2">タイトル</th>
-            <th class="w-28 p-2">削除</th>
+          <tr>
+            <th class="w-36">イメージ</th>
+            <th>タイトル</th>
+            <th class="w-28">削除</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in recipeList" :key="item.url" class="border-b border-border align-middle">
-            <td class="p-2">
+          <tr v-for="item in recipeList" :key="item.url">
+            <td>
               <img
                 :src="item.imageUrl"
                 :alt="item.title"
                 class="max-h-[120px] max-w-[120px] rounded object-cover"
               />
             </td>
-            <td class="p-2">
+            <td>
               <a
                 :href="item.url"
                 target="_blank"
@@ -150,8 +150,8 @@ onMounted(getRecipeList)
                 {{ item.title }}
               </a>
             </td>
-            <td class="p-2">
-              <Button variant="outline" size="sm" @click="deleteRecipe(item)">削除</Button>
+            <td>
+              <Button variant="secondary" size="sm" @click="deleteRecipe(item)">削除</Button>
             </td>
           </tr>
           <tr v-if="recipeList.length === 0 && !loading && !errorMessage">
@@ -164,10 +164,10 @@ onMounted(getRecipeList)
     <!-- レシピ追加モーダル -->
     <div
       v-if="modalVisible"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       @click.self="cancelAddRecipe"
     >
-      <div class="w-full max-w-md rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg">
+      <div class="w-full max-w-md rounded-xl bg-card p-6 text-card-foreground shadow-2xl">
         <h3 class="mb-4 text-lg font-semibold">レシピ追加</h3>
         <form class="flex flex-col gap-4" @submit.prevent="addRecipe">
           <div class="flex flex-col gap-1.5">
@@ -177,7 +177,7 @@ onMounted(getRecipeList)
               v-model="form.url"
               type="text"
               placeholder="https://cookpad.com/recipe/4584848"
-              class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              class="h-9 rounded-md bg-input px-3 text-sm text-foreground"
             />
           </div>
           <div class="flex flex-col gap-1.5">
@@ -187,7 +187,7 @@ onMounted(getRecipeList)
               v-model="form.title"
               type="text"
               placeholder="入力しなければ自動取得"
-              class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              class="h-9 rounded-md bg-input px-3 text-sm text-foreground"
             />
           </div>
           <div class="flex flex-col gap-1.5">
@@ -197,11 +197,11 @@ onMounted(getRecipeList)
               v-model="form.imageUrl"
               type="text"
               placeholder="入力しなければ自動取得"
-              class="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              class="h-9 rounded-md bg-input px-3 text-sm text-foreground"
             />
           </div>
           <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" @click="cancelAddRecipe">キャンセル</Button>
+            <Button type="button" variant="secondary" @click="cancelAddRecipe">キャンセル</Button>
             <Button type="submit" :disabled="!formValid">追加</Button>
           </div>
         </form>

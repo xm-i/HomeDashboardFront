@@ -109,18 +109,18 @@ onMounted(reload)
 
 <template>
   <div v-if="dailyLesson || primeLesson" class="flex flex-col gap-4">
-    <h2 class="text-xl font-semibold">{{ courseTitle }}</h2>
+    <h2 class="text-lg font-medium">{{ courseTitle }}</h2>
     <div class="flex flex-col gap-4 lg:flex-row">
       <!-- 動画エリア -->
       <div class="flex-auto">
-        <video ref="videoEl" :src="videoUrl" controls autoplay class="w-full rounded-md bg-black"></video>
+        <video ref="videoEl" :src="videoUrl" controls autoplay class="w-full rounded-xl bg-black"></video>
         <div class="mt-2 flex items-center gap-2">
           <input
             v-model.number="playbackRate"
             type="text"
             inputmode="numeric"
             placeholder="再生速度"
-            class="h-8 w-[100px] rounded-md border border-input bg-background px-2 text-right text-sm text-foreground"
+            class="h-8 w-[100px] rounded-md bg-input px-2 text-right text-sm text-foreground"
             @input="playbackRateChange(playbackRate)"
           />
           <span class="text-sm text-muted-foreground">倍速</span>
@@ -158,10 +158,10 @@ onMounted(reload)
           <div
             v-for="dLesson in dailyLesson.dailyLessons"
             :key="dLesson.id"
-            class="rounded-md border border-border bg-card text-card-foreground"
+            class="overflow-hidden rounded-xl bg-card text-card-foreground"
           >
             <div class="border-b border-border p-3">
-              <h3 class="text-sm font-semibold">{{ dLesson.title }}</h3>
+              <h3 class="text-sm font-medium">{{ dLesson.title }}</h3>
               <div class="text-xs text-muted-foreground">{{ dLesson.description }}</div>
             </div>
             <ul>
@@ -184,7 +184,7 @@ onMounted(reload)
         </div>
 
         <!-- プライムレッスン -->
-        <div v-if="primeLesson" class="rounded-md border border-border bg-card text-card-foreground">
+        <div v-if="primeLesson" class="overflow-hidden rounded-xl bg-card text-card-foreground">
           <ul>
             <li
               v-for="pLesson in primeLesson.primeLessons"
@@ -196,7 +196,7 @@ onMounted(reload)
                 class="block w-full text-left hover:text-accent-foreground"
                 @click="setVideoFromPrimeLessonId(pLesson.id)"
               >
-                <h3 class="text-sm font-semibold">{{ pLesson.title }}</h3>
+                <h3 class="text-sm font-medium">{{ pLesson.title }}</h3>
               </button>
               <div class="text-xs text-muted-foreground">{{ pLesson.description }}</div>
             </li>

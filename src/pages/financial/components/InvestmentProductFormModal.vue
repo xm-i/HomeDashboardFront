@@ -78,10 +78,10 @@ async function save(): Promise<void> {
 
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     @click.self="emit('close')"
   >
-    <div class="max-h-[90vh] w-full max-w-lg overflow-auto rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg">
+    <div class="max-h-[90vh] w-full max-w-lg overflow-auto rounded-xl bg-card p-6 text-card-foreground shadow-2xl">
       <h3 class="mb-4 text-lg font-semibold">{{ product ? '投資商品の編集' : '投資商品の登録' }}</h3>
       <form class="flex flex-col gap-3" @submit.prevent="save">
         <div class="flex items-center gap-3">
@@ -91,7 +91,7 @@ async function save(): Promise<void> {
             v-model="form.name"
             type="text"
             placeholder="Accenture"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           />
         </div>
         <div class="flex items-center gap-3">
@@ -102,7 +102,7 @@ async function save(): Promise<void> {
             :list="`${id}-category-candidates`"
             type="text"
             placeholder="米国株式"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           />
           <datalist :id="`${id}-category-candidates`">
             <option v-for="c in categoryList" :key="c" :value="c" />
@@ -116,7 +116,7 @@ async function save(): Promise<void> {
             :list="`${id}-type-candidates`"
             type="text"
             placeholder="ScrapingService.Targets.YahooFinance"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           />
           <datalist :id="`${id}-type-candidates`">
             <option v-for="t in typeList" :key="t" :value="t" />
@@ -127,7 +127,7 @@ async function save(): Promise<void> {
           <select
             :id="`${id}-currency`"
             v-model="form.currencyUnitId"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           >
             <option :value="null" disabled>選択してください</option>
             <option v-for="unit in currencyUnitList" :key="unit.id" :value="unit.id">
@@ -142,16 +142,16 @@ async function save(): Promise<void> {
             v-model="form.key"
             type="text"
             placeholder="ACN"
-            class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            class="h-9 min-w-0 flex-1 rounded-md bg-input px-3 text-sm text-foreground"
           />
         </div>
         <label v-if="product" class="flex items-center gap-2 text-sm">
           <input v-model="form.enable" type="checkbox" class="size-4" />
           株価を取得する
         </label>
-        <p v-if="errorMessage" role="alert" class="text-sm text-red-400">{{ errorMessage }}</p>
+        <p v-if="errorMessage" role="alert" class="text-sm text-negative">{{ errorMessage }}</p>
         <div class="flex justify-end gap-2">
-          <Button type="button" variant="outline" @click="emit('close')">キャンセル</Button>
+          <Button type="button" variant="secondary" @click="emit('close')">キャンセル</Button>
           <Button type="submit" :disabled="!valid || saving">{{ product ? '保存' : '登録' }}</Button>
         </div>
       </form>

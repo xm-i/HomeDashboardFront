@@ -41,28 +41,28 @@ onMounted(reload)
 
 <template>
   <div class="flex flex-col gap-4">
-    <h3 class="text-lg font-semibold">DHCP払い出し中リスト</h3>
+    <h3 class="text-lg font-medium">DHCP払い出し中リスト</h3>
     <RequestStatus :loading="loading" :error-message="errorMessage" @retry="reload" />
-    <Panel class="overflow-x-auto">
-      <table class="w-full min-w-[900px] table-fixed border-collapse text-sm">
+    <Panel class="overflow-x-auto p-2 md:p-3">
+      <table class="data-table min-w-[900px] table-fixed">
         <thead>
-          <tr class="border-b border-border text-left text-muted-foreground">
-            <th class="w-44 p-2">リース有効期限</th>
-            <th class="w-40 p-2">MACアドレス</th>
-            <th class="w-32 p-2">IPアドレス</th>
-            <th class="p-2">ホスト名</th>
-            <th class="w-40 p-2">クライアントID</th>
-            <th class="p-2">ベンダー名</th>
+          <tr>
+            <th class="w-44">リース有効期限</th>
+            <th class="w-40">MACアドレス</th>
+            <th class="w-32">IPアドレス</th>
+            <th>ホスト名</th>
+            <th class="w-40">クライアントID</th>
+            <th>ベンダー名</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in dhcpLeases" :key="item.macAddress" class="border-b border-border">
-            <td class="p-2">{{ formatDateTime(item.timeOfLeaseExpiry, 'YYYY-MM-DD HH:mm:ss') }}</td>
-            <td class="p-2">{{ item.macAddress }}</td>
-            <td class="p-2">{{ item.ipAddress }}</td>
-            <td class="truncate p-2">{{ item.hostName }}</td>
-            <td class="truncate p-2">{{ item.clientId }}</td>
-            <td class="truncate p-2">{{ item.vendor?.organizationName }}</td>
+          <tr v-for="item in dhcpLeases" :key="item.macAddress">
+            <td>{{ formatDateTime(item.timeOfLeaseExpiry, 'YYYY-MM-DD HH:mm:ss') }}</td>
+            <td>{{ item.macAddress }}</td>
+            <td>{{ item.ipAddress }}</td>
+            <td class="truncate">{{ item.hostName }}</td>
+            <td class="truncate">{{ item.clientId }}</td>
+            <td class="truncate">{{ item.vendor?.organizationName }}</td>
           </tr>
           <tr v-if="dhcpLeases.length === 0 && !loading && !errorMessage">
             <td colspan="6" class="p-4 text-center text-muted-foreground">データがありません</td>

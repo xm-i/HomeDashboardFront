@@ -68,36 +68,36 @@ const unit = computed<string>(() => props.investmentCurrencyUnit?.unit ?? '')
 <template>
   <!-- 増減色付きの価格表示 -->
   <template v-if="type === 'price'">
-    <span v-if="value > 0" class="text-emerald-400">{{ unit }}+{{ formattedValue }}</span>
+    <span v-if="value > 0" class="text-positive">{{ unit }}+{{ formattedValue }}</span>
     <span v-else-if="value === 0" class="text-muted-foreground">{{ unit }}0</span>
-    <span v-else class="text-rose-400">{{ unit }}{{ formattedValue }}</span>
+    <span v-else class="text-negative">{{ unit }}{{ formattedValue }}</span>
   </template>
 
   <!-- 固定色の価格表示 -->
   <template v-else-if="type === 'static-price'">
-    <span class="text-muted-foreground">{{ unit }}{{ formattedValue }}</span>
+    <span>{{ unit }}{{ formattedValue }}</span>
   </template>
 
   <!-- 円換算付きの価格表示 -->
   <template v-else-if="type === 'static-price-with-yen'">
-    <span class="text-muted-foreground">
+    <span>
       <template v-if="isJpy"> {{ unit }}{{ formattedValue }} </template>
       <template v-else>
         ￥{{ formattedYenValue }}<br />
-        ({{ unit }}{{ formattedValue }})
+        <span class="text-[13px] text-muted-foreground">({{ unit }}{{ formattedValue }})</span>
       </template>
     </span>
   </template>
 
   <!-- 増減色付きのパーセント表示 -->
   <template v-else-if="type === 'percent'">
-    <span v-if="value > 0" class="text-emerald-400">+{{ formattedValue }} %</span>
+    <span v-if="value > 0" class="text-positive">+{{ formattedValue }} %</span>
     <span v-else-if="value === 0" class="text-muted-foreground">0 %</span>
-    <span v-else class="text-rose-400">{{ formattedValue }} %</span>
+    <span v-else class="text-negative">{{ formattedValue }} %</span>
   </template>
 
   <!-- 数量表示 -->
   <template v-else-if="type === 'amount'">
-    <span class="text-muted-foreground">{{ formattedValue }}</span>
+    <span>{{ formattedValue }}</span>
   </template>
 </template>

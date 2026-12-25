@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import dayjs from 'dayjs'
+import Panel from '@/components/common/Panel.vue'
 import type { Transaction } from '@/models/transaction.model'
 import type { Condition } from '@/models/condition.model'
 
@@ -29,37 +30,38 @@ const totalAmount = computed<number>(() => tableData.value.reduce((s, x) => s + 
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border border-border">
+  <Panel class="p-2 md:p-3">
     <div class="max-h-[240px] overflow-auto">
-      <table class="w-full min-w-[760px] text-sm">
-        <thead class="sticky top-0 bg-muted text-muted-foreground">
+      <table class="data-table min-w-[760px]">
+        <thead class="sticky top-0 bg-card">
           <tr>
-            <th class="w-[110px] px-2 py-1 text-left">日付</th>
-            <th class="w-[100px] px-2 py-1 text-right">金額</th>
-            <th class="w-[130px] px-2 py-1 text-left">大カテゴリ</th>
-            <th class="w-[130px] px-2 py-1 text-left">中カテゴリ</th>
-            <th class="px-2 py-1 text-left">詳細</th>
-            <th class="w-[80px] px-2 py-1 text-left">メモ</th>
+            <th class="w-[120px]">日付</th>
+            <th class="w-[110px] text-right">金額</th>
+            <th class="w-[150px]">大カテゴリ</th>
+            <th class="w-[150px]">中カテゴリ</th>
+            <th>詳細</th>
+            <th class="w-[120px]">メモ</th>
           </tr>
         </thead>
         <tbody>
-          <tr
-            v-for="item in tableData"
-            :key="item.transactionId"
-            class="border-t border-border text-foreground"
-          >
-            <td class="px-2 py-1">{{ dayjs(item.date).format('YYYY-MM-DD') }}</td>
-            <td class="px-2 py-1 text-right">{{ item.amount.toLocaleString() }}円</td>
-            <td class="truncate px-2 py-1">{{ item.largeCategory }}</td>
-            <td class="truncate px-2 py-1">{{ item.middleCategory }}</td>
-            <td class="break-words px-2 py-1">{{ item.content }}</td>
-            <td class="truncate px-2 py-1">{{ item.memo }}</td>
+          <tr v-for="item in tableData" :key="item.transactionId">
+            <td class="whitespace-nowrap tabular-nums text-muted-foreground">
+              {{ dayjs(item.date).format('YYYY-MM-DD') }}
+            </td>
+            <td class="whitespace-nowrap text-right tabular-nums">
+              {{ item.amount.toLocaleString() }}円
+            </td>
+            <td>{{ item.largeCategory }}</td>
+            <td>{{ item.middleCategory }}</td>
+            <td class="break-words">{{ item.content }}</td>
+            <td class="text-muted-foreground">{{ item.memo }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <div class="border-t border-border bg-muted px-2 py-1 text-right text-sm text-muted-foreground">
-      合計 : {{ totalAmount.toLocaleString() }}円
+    <div class="border-t border-border px-3 pb-1 pt-3 text-sm">
+      <span class="text-muted-foreground">合計</span>
+      <span class="ml-4 tabular-nums">{{ totalAmount.toLocaleString() }}円</span>
     </div>
-  </div>
+  </Panel>
 </template>

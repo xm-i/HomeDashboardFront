@@ -22,12 +22,12 @@ const emit = defineEmits<{
   <div
     v-if="errorMessage"
     role="alert"
-    class="flex flex-wrap items-center gap-3 text-sm text-red-400"
+    class="flex flex-wrap items-center gap-3 text-sm text-negative"
   >
     <span>{{ errorMessage }}</span>
     <Button
       type="button"
-      variant="outline"
+      variant="secondary"
       size="sm"
       class="text-foreground"
       :disabled="loading"

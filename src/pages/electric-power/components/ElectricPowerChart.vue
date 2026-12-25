@@ -3,11 +3,11 @@ import { computed, ref } from 'vue'
 import dayjs from 'dayjs'
 import Highcharts from 'highcharts'
 import ChartBase from '@/components/common/ChartBase.vue'
-import { highChartsColors } from '@/lib/highcharts'
+import { chartTheme } from '@/lib/highcharts'
 import type { ElectricPower } from '@/models/electric-power.model'
 
 /**
- * 電力消費量の折れ線チャート。
+ * 電力消費量のチャート（線の下を薄く塗った折れ線）。
  * Angular 版 `electric-power-chart` を ChartBase で再現する。
  * - `data` プロパティ（ElectricPower[]）を渡すと系列を再構築する。
  * - Top ページ: 公開した `addPoint` を呼んでリアルタイムに点を追加する。
@@ -31,25 +31,28 @@ const tooltipFormatter: Highcharts.TooltipFormatterCallbackFunction = function (
 
 /** チャートオプション（`data` の変化で系列データを再構築する） */
 const chartOptions = computed<Highcharts.Options>(() => ({
-  chart: { type: 'line' },
+  chart: { type: 'area' },
   title: { text: '電力消費量' },
   xAxis: {
     type: 'datetime',
     dateTimeLabelFormats: { year: '%Y', month: '%Y/%m', week: '%m/%d', day: '%m/%d' },
   },
   tooltip: { formatter: tooltipFormatter },
-  yAxis: [
-    {
-      labels: { format: '{value} W' },
-      title: { text: '消費電力' },
-      min: 0,
-    },
-  ],
+  // 配列で渡すと既定の見た目とマージされないので、オブジェクトで渡す
+  yAxis: {
+    labels: { format: '{value} W' },
+    title: { text: undefined },
+    min: 0,
+  },
   series: [
     {
-      type: 'line',
+      type: 'area',
       name: '消費電力',
-      color: highChartsColors[0],
+      color: chartTheme.line,
+      fillOpacity: 0.12,
+      lineWidth: 2,
+      stacking: undefined,
+      showInLegend: false,
       data: (props.data ?? []).map((x) => [dayjs(x.timeStamp).valueOf(), x.electricPower]),
     },
   ],
