@@ -3,9 +3,11 @@ import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useLocalStorage } from '@vueuse/core'
 import DateRangeSelector from '@/components/common/DateRangeSelector.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
 import ExpenseTransitionChart from './components/ExpenseTransitionChart.vue'
 import ExpenseRatioChart from './components/ExpenseRatioChart.vue'
 import ExpenseRawDataViewer from './components/ExpenseRawDataViewer.vue'
+import { useRequest } from '@/composables/useRequest'
 import { financialApi } from '@/services/financial'
 import { TransactionCondition } from '@/models/condition.model'
 import type { DateRange } from '@/models/date-range.model'
@@ -36,16 +38,20 @@ const transactions = ref<Transaction[]>([])
 /** フィルター条件 */
 const filterCondition = ref<TransactionCondition>(new TransactionCondition())
 
+const { loading, errorMessage, run } = useRequest('取引の取得に失敗しました')
+
 /** 選択範囲の取引を取得し、選択値を保存する */
 async function reload(): Promise<void> {
-  try {
-    transactions.value = await financialApi.getTransactions(
-      selectedDateRange.value.startDate.format('YYYY-MM-DD'),
-      selectedDateRange.value.endDate.format('YYYY-MM-DD'),
-    )
-  } catch (err: unknown) {
-    console.error('取引の取得に失敗しました', err)
-  }
+  await run(
+    () =>
+      financialApi.getTransactions(
+        selectedDateRange.value.startDate.format('YYYY-MM-DD'),
+        selectedDateRange.value.endDate.format('YYYY-MM-DD'),
+      ),
+    (list) => {
+      transactions.value = list ?? []
+    },
+  )
   startStr.value = selectedDateRange.value.startDate.format('YYYY-MM-DD')
   endStr.value =
     selectedDateRange.value.endDate.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD')
@@ -59,6 +65,7 @@ watch(selectedDateRange, () => void reload(), { deep: true, immediate: true })
 <template>
   <div class="space-y-4">
     <DateRangeSelector v-model:date-range="selectedDateRange" />
+    <RequestStatus :loading="loading" :error-message="errorMessage" @retry="reload" />
 
     <!-- フィルター条件表示 -->
     <div class="space-y-2">

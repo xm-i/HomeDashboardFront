@@ -1,6 +1,5 @@
 import { onUnmounted } from 'vue'
 import { useDashboardStore } from '@/stores/dashboard'
-import type { CurrentWaterState } from '@/models/water-state.model'
 import type { ElectricPower } from '@/models/electric-power.model'
 
 /** Hub から受け取るイベントハンドラの型（引数は SignalR 側で型不定のため unknown 配列） */
@@ -35,23 +34,6 @@ export function useSignalR() {
   }
 
   /**
-   * 水質状態の変化（`aqua-state-changed`）を購読する。
-   * Hub からは (timeStamp, waterTemperature, humidity, temperature) の順で届く。
-   */
-  function onAquaStateChanged(callback: (state: CurrentWaterState) => void): void {
-    const handler: HubHandler = (...args) => {
-      const [timeStamp, waterTemperature, humidity, temperature] = args as [
-        string,
-        number,
-        number,
-        number,
-      ]
-      callback({ timeStamp, waterTemperature, temperature, humidity })
-    }
-    register('aqua-state-changed', handler)
-  }
-
-  /**
    * 電力使用量の受信（`electric-power-received`）を購読する。
    * Hub からは (timeStamp, electricPower) の順で届く。
    */
@@ -74,5 +56,5 @@ export function useSignalR() {
     registrations.length = 0
   })
 
-  return { onAquaStateChanged, onElectricPowerReceived }
+  return { onElectricPowerReceived }
 }

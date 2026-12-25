@@ -3,9 +3,11 @@ import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useLocalStorage } from '@vueuse/core'
 import DateRangeSelector from '@/components/common/DateRangeSelector.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
 import IncomeTransitionChart from './components/IncomeTransitionChart.vue'
 import IncomeRatioChart from './components/IncomeRatioChart.vue'
 import IncomeRawDataViewer from './components/IncomeRawDataViewer.vue'
+import { useRequest } from '@/composables/useRequest'
 import { financialApi } from '@/services/financial'
 import type { DateRange } from '@/models/date-range.model'
 import type { Transaction } from '@/models/transaction.model'
@@ -36,17 +38,20 @@ const transactions = ref<Transaction[]>([])
 /** 絞り込み条件 */
 const filterCondition = ref<Condition<Transaction> | null>(null)
 
+const { loading, errorMessage, run } = useRequest('取引の取得に失敗しました')
+
 /** 選択範囲の取引を取得し、選択値を保存する */
 async function reload(): Promise<void> {
-  try {
-    transactions.value =
-      (await financialApi.getTransactions(
+  await run(
+    () =>
+      financialApi.getTransactions(
         selectedDateRange.value.startDate.format('YYYY-MM-DD'),
         selectedDateRange.value.endDate.format('YYYY-MM-DD'),
-      )) ?? []
-  } catch (err: unknown) {
-    console.error('取引の取得に失敗しました', err)
-  }
+      ),
+    (list) => {
+      transactions.value = list ?? []
+    },
+  )
   startStr.value = selectedDateRange.value.startDate.format('YYYY-MM-DD')
   endStr.value =
     selectedDateRange.value.endDate.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD')
@@ -60,6 +65,7 @@ watch(selectedDateRange, () => void reload(), { deep: true, immediate: true })
 <template>
   <div class="space-y-4">
     <DateRangeSelector v-model:date-range="selectedDateRange" />
+    <RequestStatus :loading="loading" :error-message="errorMessage" @retry="reload" />
 
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <div class="h-[480px]">

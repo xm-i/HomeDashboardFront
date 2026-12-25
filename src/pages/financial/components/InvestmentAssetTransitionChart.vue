@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import Highcharts from 'highcharts'
 import dayjs from 'dayjs'
 import ChartBase from '@/components/common/ChartBase.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { financialApi } from '@/services/financial'
 import type { InvestmentAsset } from '@/models/investment-asset.model'
 
@@ -34,15 +36,19 @@ const selectedTypeIndex = ref(0)
 /** 選択中の表示単位インデックス */
 const selectedUnitIndex = ref(0)
 
-// 初期表示で固定範囲（2020-11-01〜現在）の投資資産を取得する
-onMounted(async () => {
-  try {
-    assets.value =
-      (await financialApi.getInvestmentAssets('2020-11-01', dayjs().format('YYYY-MM-DD'))) ?? null
-  } catch (err: unknown) {
-    console.error('投資資産の取得に失敗しました', err)
-  }
-})
+const { loading, errorMessage, run } = useRequest('投資資産の取得に失敗しました')
+
+/** 固定範囲（2020-11-01〜現在）の投資資産を取得する */
+async function reload(): Promise<void> {
+  await run(
+    () => financialApi.getInvestmentAssets('2020-11-01', dayjs().format('YYYY-MM-DD')),
+    (result) => {
+      assets.value = result ?? null
+    },
+  )
+}
+
+onMounted(reload)
 
 /** 単位に応じて対象日付かどうかを判定する（月=1日, 年=1月1日） */
 function isTargetDate(date: string, unit: string): boolean {
@@ -242,6 +248,7 @@ const chartOptions = computed<Highcharts.Options>(() => ({
         </button>
       </div>
     </div>
+    <RequestStatus :loading="loading" :error-message="errorMessage" class="mb-2" @retry="reload" />
     <div class="min-h-0 flex-1">
       <ChartBase :options="chartOptions" />
     </div>

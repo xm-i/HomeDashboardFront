@@ -2,6 +2,8 @@
 import { ref, computed, watch } from 'vue'
 import Highcharts from 'highcharts'
 import ChartBase from '@/components/common/ChartBase.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { highChartsColors } from '@/lib/highcharts'
 import { financialApi } from '@/services/financial'
 import type { Asset } from '@/models/asset.model'
@@ -19,17 +21,20 @@ const props = defineProps<{
 /** 取得した最新資産生データ */
 const assets = ref<Asset[]>([])
 
+const { loading, errorMessage, run } = useRequest('資産割合の取得に失敗しました')
+
 /** 指定範囲の最新資産を取得する */
 async function reload(range: DateRange): Promise<void> {
-  try {
-    assets.value =
-      (await financialApi.getLatestAsset(
+  await run(
+    () =>
+      financialApi.getLatestAsset(
         range.startDate.format('YYYY-MM-DD'),
         range.endDate.format('YYYY-MM-DD'),
-      )) ?? []
-  } catch (err: unknown) {
-    console.error('資産割合の取得に失敗しました', err)
-  }
+      ),
+    (list) => {
+      assets.value = list ?? []
+    },
+  )
 }
 
 watch(
@@ -133,5 +138,14 @@ const chartOptions = computed<Highcharts.Options>(() => {
 </script>
 
 <template>
-  <ChartBase :options="chartOptions" />
+  <div class="flex h-full flex-col gap-2">
+    <RequestStatus
+      :loading="loading"
+      :error-message="errorMessage"
+      @retry="dateRange && reload(dateRange)"
+    />
+    <div class="min-h-0 flex-1">
+      <ChartBase :options="chartOptions" />
+    </div>
+  </div>
 </template>

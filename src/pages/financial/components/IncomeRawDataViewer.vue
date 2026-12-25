@@ -31,7 +31,7 @@ const totalAmount = computed<number>(() => tableData.value.reduce((s, x) => s + 
 <template>
   <div class="overflow-hidden rounded-lg border border-border">
     <div class="max-h-[240px] overflow-auto">
-      <table class="w-full text-sm">
+      <table class="w-full min-w-[760px] text-sm">
         <thead class="sticky top-0 bg-muted text-muted-foreground">
           <tr>
             <th class="w-[110px] px-2 py-1 text-left">日付</th>

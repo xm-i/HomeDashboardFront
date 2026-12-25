@@ -2,12 +2,10 @@
 import { onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search } from 'lucide-vue-next'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { palmieApi } from '@/services/palmie'
-import type {
-  PalmieDailyLesson,
-  PalmiePrimeLesson,
-  PalmieCourses,
-} from '@/models/palmie-course.model'
+import type { PalmieDailyLesson, PalmiePrimeLesson } from '@/models/palmie-course.model'
 
 /**
  * パルミー（Top）ページ。
@@ -32,27 +30,27 @@ function isPrime(x: PalmieDailyLesson | PalmiePrimeLesson): x is PalmiePrimeLess
   return (x as PalmiePrimeLesson).primeLessons !== undefined
 }
 
+const { loading, errorMessage, run } = useRequest('コースの取得に失敗しました')
+
 /** 検索ワードでコースを取得して一覧を構築する（空文字なら全件取得） */
 async function search(word: string): Promise<void> {
-  let courses: PalmieCourses
-  try {
-    courses = word.length === 0 ? await palmieApi.getCourses() : await palmieApi.getSearchResult(word)
-  } catch (err: unknown) {
-    console.error('パルミーコースの取得に失敗しました', err)
-    return
-  }
-  dailyLessons.value = courses.courses.filter(isDaily)
+  await run(
+    () => (word.length === 0 ? palmieApi.getCourses() : palmieApi.getSearchResult(word)),
+    ({ courses }) => {
+      dailyLessons.value = courses.filter(isDaily)
 
-  // プライムレッスンはコース ID で重複排除する（Angular 版 distinct(x => x.course.id) 相当）
-  const seen = new Set<number>()
-  const primes: PalmiePrimeLesson[] = []
-  for (const course of courses.courses) {
-    if (isPrime(course) && !seen.has(course.course.id)) {
-      seen.add(course.course.id)
-      primes.push(course)
-    }
-  }
-  primeLessons.value = primes
+      // プライムレッスンはコース ID で重複排除する（Angular 版 distinct(x => x.course.id) 相当）
+      const seen = new Set<number>()
+      const primes: PalmiePrimeLesson[] = []
+      for (const course of courses) {
+        if (isPrime(course) && !seen.has(course.course.id)) {
+          seen.add(course.course.id)
+          primes.push(course)
+        }
+      }
+      primeLessons.value = primes
+    },
+  )
 }
 
 // 検索ワードの変更に追従して再検索する
@@ -77,6 +75,12 @@ onMounted(() => {
       />
       <Search class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
     </div>
+
+    <RequestStatus
+      :loading="loading"
+      :error-message="errorMessage"
+      @retry="search(searchWord)"
+    />
 
     <!-- コースカード一覧 -->
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">

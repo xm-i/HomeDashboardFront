@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import Panel from '@/components/common/Panel.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { Button } from '@/components/ui/button'
 import { kitchenApi } from '@/services/kitchen'
 import type { Recipe } from '@/models/recipe.model'
@@ -41,9 +43,13 @@ const formValid = computed(() => {
   return true
 })
 
+const { loading, errorMessage, run } = useRequest('レシピ一覧の取得に失敗しました')
+
 /** レシピ一覧を取得する */
 async function getRecipeList(): Promise<void> {
-  recipeList.value = (await kitchenApi.getRecipeList()) ?? []
+  await run(kitchenApi.getRecipeList, (list) => {
+    recipeList.value = list ?? []
+  })
 }
 
 /** フォームをリセットする */
@@ -88,26 +94,22 @@ async function addRecipe(): Promise<void> {
 
 /** レシピを削除する */
 async function deleteRecipe(recipe: Recipe): Promise<void> {
+  message.value = null
   try {
     await kitchenApi.deleteRecipe(recipe)
   } catch (err) {
     console.error('レシピの削除に失敗しました', err)
+    message.value = { type: 'warning', text: '削除失敗' }
     return
   }
   await getRecipeList()
 }
 
-onMounted(async () => {
-  try {
-    await getRecipeList()
-  } catch (err) {
-    console.error('レシピ一覧の取得に失敗しました', err)
-  }
-})
+onMounted(getRecipeList)
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 p-6">
+  <div class="flex flex-col gap-4 p-4 md:p-6">
     <div class="flex items-center gap-3">
       <Button @click="openModal">レシピ追加</Button>
       <span
@@ -119,8 +121,9 @@ onMounted(async () => {
       </span>
     </div>
 
-    <Panel>
-      <table class="w-full table-fixed border-collapse text-sm">
+    <RequestStatus :loading="loading" :error-message="errorMessage" @retry="getRecipeList" />
+    <Panel class="overflow-x-auto">
+      <table class="w-full min-w-[480px] table-fixed border-collapse text-sm">
         <thead>
           <tr class="border-b border-border text-left text-muted-foreground">
             <th class="w-36 p-2">イメージ</th>
@@ -151,7 +154,7 @@ onMounted(async () => {
               <Button variant="outline" size="sm" @click="deleteRecipe(item)">削除</Button>
             </td>
           </tr>
-          <tr v-if="recipeList.length === 0">
+          <tr v-if="recipeList.length === 0 && !loading && !errorMessage">
             <td colspan="3" class="p-4 text-center text-muted-foreground">レシピがありません</td>
           </tr>
         </tbody>

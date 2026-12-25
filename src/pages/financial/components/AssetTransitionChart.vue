@@ -3,6 +3,8 @@ import { ref, computed, watch } from 'vue'
 import Highcharts from 'highcharts'
 import dayjs from 'dayjs'
 import ChartBase from '@/components/common/ChartBase.vue'
+import RequestStatus from '@/components/common/RequestStatus.vue'
+import { useRequest } from '@/composables/useRequest'
 import { financialApi } from '@/services/financial'
 import type { Asset } from '@/models/asset.model'
 import type { DateRange } from '@/models/date-range.model'
@@ -20,20 +22,23 @@ const props = defineProps<{
 /** 取得した資産推移生データ（日付を "YYYY-MM-DD" に整形済み） */
 const assets = ref<{ date: string; institution: string; category: string; amount: number }[]>([])
 
+const { loading, errorMessage, run } = useRequest('資産推移の取得に失敗しました')
+
 /** 指定範囲の資産を取得する */
 async function reload(range: DateRange): Promise<void> {
-  try {
-    const list = await financialApi.getAssets(
-      range.startDate.format('YYYY-MM-DD'),
-      range.endDate.format('YYYY-MM-DD'),
-    )
-    assets.value = (list ?? []).map((x: Asset) => ({
-      ...x,
-      date: dayjs(x.date).format('YYYY-MM-DD'),
-    }))
-  } catch (err: unknown) {
-    console.error('資産推移の取得に失敗しました', err)
-  }
+  await run(
+    () =>
+      financialApi.getAssets(
+        range.startDate.format('YYYY-MM-DD'),
+        range.endDate.format('YYYY-MM-DD'),
+      ),
+    (list) => {
+      assets.value = (list ?? []).map((x: Asset) => ({
+        ...x,
+        date: dayjs(x.date).format('YYYY-MM-DD'),
+      }))
+    },
+  )
 }
 
 // 日付範囲の変更で再取得する
@@ -62,13 +67,13 @@ function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
   return map
 }
 
-/** y 軸ラベル整形（0円 / 万円 表記。Angular の formatter を踏襲） */
+/** y 軸ラベル整形（0円 / 億円 / 万円 表記。Angular の formatter を踏襲） */
 const yAxisLabelFormatter: Highcharts.AxisLabelsFormatterCallbackFunction = function () {
   const value = Number(this.value)
   if (value === 0) {
     return `${value}円`
   } else if (Math.abs(value) >= 100000000) {
-    return `${value / 100000000} 万円`
+    return `${value / 100000000} 億円`
   } else {
     return `${value / 10000} 万円`
   }
@@ -180,5 +185,14 @@ const chartOptions = computed<Highcharts.Options>(() => {
 </script>
 
 <template>
-  <ChartBase :options="chartOptions" />
+  <div class="flex h-full flex-col gap-2">
+    <RequestStatus
+      :loading="loading"
+      :error-message="errorMessage"
+      @retry="dateRange && reload(dateRange)"
+    />
+    <div class="min-h-0 flex-1">
+      <ChartBase :options="chartOptions" />
+    </div>
+  </div>
 </template>
